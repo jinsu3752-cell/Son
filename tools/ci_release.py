@@ -34,6 +34,15 @@ MANUAL = ROOT / "사용설명서.txt"
 NOTES = ROOT / "RELEASE_NOTES.md"
 MIN_MB = 60
 
+# Windows 러너의 콘솔은 cp1252라, 한국어를 print하는 순간 UnicodeEncodeError로
+# 죽는다(첫 실행이 정확히 그렇게 실패했다). 출력을 UTF-8로 바꾸고, 이 스크립트가
+# 부리는 하위 프로세스에도 같은 인코딩을 물려준다.
+for _stream in (sys.stdout, sys.stderr):
+    if hasattr(_stream, "reconfigure"):
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+os.environ.setdefault("PYTHONIOENCODING", "utf-8")
+os.environ.setdefault("PYTHONUTF8", "1")
+
 
 def say(message: str) -> None:
     print(f"\n=== {message}", flush=True)
