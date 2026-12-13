@@ -23,6 +23,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -31,6 +32,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 EXE = ROOT / "dist" / "Flashwatch-kr.exe"
 MANUAL = ROOT / "사용설명서.txt"
+# 릴리스에 붙이는 이름. 사용설명서.txt 처럼 한글 이름으로 올리면 gh가 이름을
+# default.txt로 바꿔 버려(1차 실행이 그랬다) 받는 사람이 무엇인지 알 수 없다.
+# 내용은 그대로 한글이다.
+MANUAL_ASSET = "Flashwatch-kr-manual-ko.txt"
 NOTES = ROOT / "RELEASE_NOTES.md"
 MIN_MB = 60
 
@@ -196,7 +201,10 @@ def publish(tag: str) -> None:
     say(f"릴리스 공개 {tag}")
     assets = [str(EXE)]
     if MANUAL.exists():
-        assets.append(str(MANUAL))
+        # dist/ 안에 영문 이름으로 하나 더 두고 그것을 올린다.
+        copy = EXE.parent / MANUAL_ASSET
+        shutil.copyfile(MANUAL, copy)
+        assets.append(str(copy))
     # 이미 그 태그의 릴리스가 있으면(다시 돌린 경우) 새로 만들지 않고 덮어쓴다.
     existing = subprocess.run(
         ["gh", "release", "view", tag, "--json", "tagName"],
@@ -215,8 +223,23 @@ def publish(tag: str) -> None:
     summary([f"## 릴리스 {tag}", f"- {url}", f"- `Flashwatch-kr.exe` ({EXE.stat().st_size / 1048576:.1f} MB)"])
 
 
+def skip_requested() -> bool:
+    """커밋 메시지에 [skip release]가 있으면 이번 push는 빌드하지 않는다.
+
+    README나 테스트처럼 exe와 무관한 수정을 올릴 때, 버전만 하나 더 먹는 빈
+    릴리스를 만들지 않기 위한 표시입니다.
+    """
+    result = subprocess.run(
+        ["git", "log", "-1", "--pretty=%s"], cwd=ROOT,
+        capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return "[skip release]" in (result.stdout or "")
+
+
 def main() -> int:
     print(f"저장소: {os.environ.get('GITHUB_REPOSITORY', '(로컬)')}")
+    if skip_requested():
+        print("[skip release] 커밋입니다 -- 빌드와 릴리스를 건너뜁니다.")
+        return 0
     install()
     tests()
     tag = version()
