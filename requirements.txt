@@ -1,0 +1,17 @@
+# Python 3.11 이상 (3.13도 됩니다).
+PySide6>=6.7
+mss>=9.0
+# 화면 글자 인식. 한국어 인식 모델(resources/ocr/korean_rec.onnx)을 직접 물려
+# 쓰기 때문에 rec_model_path/rec_keys_path를 받는 1.4 이상이 필요합니다.
+rapidocr-onnxruntime>=1.4
+opencv-python>=4.9
+pillow>=10.0
+psutil>=5.9
+requests>=2.31
+numpy>=1.26
+pywin32>=306
+keyboard>=0.13
+
+# 남에게 줄 exe를 패키징할 때만 필요합니다(build.py / build_exe.bat).
+# 프로그램 자체는 이 패키지를 import하지 않습니다.
+# pyinstaller>=6.0

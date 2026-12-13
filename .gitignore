@@ -1,0 +1,30 @@
+# Virtual environment and Python leftovers
+.venv/
+__pycache__/
+*.py[cod]
+
+# Build output. build/ also holds the spec that build.py generates, and dist/
+# holds a 98 MB executable -- that one belongs in a GitHub release, never in git
+# (GitHub blocks files over 100 MB and the history would keep every copy).
+build/
+dist/
+
+# Everything the program creates at runtime next to itself: settings, the
+# downloaded icon cache, the log. Machine-specific, and the icons are Riot's.
+#
+# Anchored to the root on purpose. Unanchored, this pattern matches a folder
+# called "assets" at any depth -- which quietly swallowed design/maquette/assets,
+# where the artwork the logo is cut from lives.
+/assets/
+
+# Local tooling state.
+.claude/
+
+# Netlify CLI link to the site (flashwatch.app); local state, not source.
+.netlify/
+
+# The site function's dependencies (netlify/package.json); npm ci --prefix netlify
+node_modules/
+
+# 작업 중에 만든 스크린샷·스크래치 스크립트. 출처가 아니라 확인용.
+/scratch/

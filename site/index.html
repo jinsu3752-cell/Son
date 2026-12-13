@@ -1,0 +1,1664 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flashwatch — LoL summoner spell timer overlay for Windows</title>
+<meta name="description" content="Free League of Legends overlay that tracks enemy summoner spell and flash cooldowns automatically. It reads the match chat on screen — no installation, no injection, nothing to press in game.">
+<!-- Google Search Console. The ownership proof of the original property is
+     this tag; removing it un-verifies the property. -->
+<meta name="google-site-verification" content="ELc59Tz1u41mi2a-9MZ-DhHYsM42x-Qxzx__eb3O92E">
+<link rel="canonical" href="https://flashwatch.app/">
+<meta property="og:locale:alternate" content="fr_FR">
+<!-- The colour Discord paints down the side of the unfurl, and the browser
+     chrome on Android. -->
+<meta name="theme-color" content="#8B5CF6">
+
+<!-- What a link to this page unfurls into. Absolute URLs: a scraper reads the
+     markup on its own and has no page to resolve a relative one against. Bump
+     the ?v= whenever the card is redrawn -- Discord caches by exact URL. -->
+<meta property="og:site_name" content="Flashwatch">
+<meta property="og:url" content="https://flashwatch.app/">
+<meta property="og:title" content="Flashwatch — enemy cooldowns, read off the screen">
+<meta property="og:description" content="A Windows overlay that reads the League of Legends match chat and counts enemy summoner spells for you. One file, no installation, nothing injected into the game — and nothing to press while you play.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://flashwatch.app/og-image.jpg?v=2.0.0">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Flashwatch team display over League of Legends art: five enemy champions with their summoner spells, greyed with the seconds left while they are down.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Flashwatch — enemy cooldowns, read off the screen">
+<meta name="twitter:description" content="A Windows overlay that reads the match chat and counts enemy summoner spells. One file, no installation, nothing injected.">
+<meta name="twitter:image" content="https://flashwatch.app/og-image.jpg?v=2.0.0">
+
+<link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" href="logo.png" sizes="512x512">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@700;800&family=Mulish:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+/* ══ Tokens ══════════════════════════════════════════════════════════════
+   The page wears the program's own colours: the navy and violet of the
+   settings window (src/theme.py), and -- inside the widgets only -- the colours
+   the overlay itself uses to mean something: white digits, amber under fifteen
+   seconds, a green ring when a spell is back, and the green / amber / red
+   ladder of the other displays. Nothing else on the page is coloured.
+
+   Two faces. Barlow Semi Condensed stands in for Bahnschrift SemiCondensed, the
+   face the overlay writes its countdowns in: it sets the headlines and every
+   number, so the page's type is the HUD's type. Mulish, the settings window's
+   face, sets everything you read. */
+:root{
+  --field:#0a0d1a;
+  --field-2:#0d1122;
+  --panel:#10142a;
+  --panel-2:#151a35;
+  --line:#222845;
+  --line-2:#30385e;
+  --ink:#f2f4fb;
+  --ink-2:#c9cfe2;
+  --ink-3:#9ea6c0;
+  --ink-4:#7f88a6;
+  --violet:#8B5CF6;
+  --violet-2:#a78bfa;
+  --violet-pale:#c4b5fd;
+  --violet-btn:#6D28D9;
+  --violet-wash:rgba(139,92,246,.13);
+  /* the overlay's own, value for value from src/overlay.py */
+  --num:#F6F8FC;
+  --soon:#FFCB57;
+  --ready:#84FAB2;
+  --far:#5ED68A;
+  --mid:#FFC758;
+  --near:#FF605C;
+  --enemy:#ff7a7a;
+  --text:'Mulish',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --display:'Barlow Semi Condensed',Bahnschrift,'Arial Narrow',system-ui,sans-serif;
+  --code:ui-monospace,'Cascadia Mono',Consolas,monospace;
+  --wrap:1180px;
+  --gutter:clamp(16px,4vw,40px);
+  --r-lg:20px;
+  --r-md:14px;
+  --r-sm:9px;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{
+  margin:0;background:var(--field);color:var(--ink-2);
+  font:500 17px/1.65 var(--text);
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;
+}
+img{display:block;max-width:100%}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--violet-pale);outline-offset:3px;border-radius:6px}
+b,strong{color:var(--ink);font-weight:700}
+code,kbd{font:600 .86em var(--code);color:var(--ink);background:var(--panel-2);
+  border:1px solid var(--line-2);border-radius:6px;padding:.08em .4em;white-space:nowrap}
+h1,h2,h3{margin:0;color:var(--ink)}
+h2{font:700 clamp(34px,4.6vw,54px)/1.02 var(--display);letter-spacing:-.005em;text-wrap:balance}
+h3{font:800 19px/1.3 var(--text)}
+p{margin:0}
+.wrap{max-width:calc(var(--wrap) + 2*var(--gutter));margin:0 auto;padding:0 var(--gutter)}
+.lede{font-size:19px;line-height:1.6;color:var(--ink-2);max-width:62ch}
+.muted{color:var(--ink-3)}
+[id]{scroll-margin-top:84px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ══ Buttons ══ */
+.btn{display:inline-flex;align-items:center;gap:14px;padding:14px 26px 14px 20px;
+  border-radius:14px;text-decoration:none;color:#fff;
+  background:linear-gradient(180deg,#7c4dff,var(--violet-btn));
+  box-shadow:0 0 0 1px rgba(196,181,253,.35) inset,0 10px 30px -10px rgba(124,58,237,.8);
+  transition:transform .15s ease,box-shadow .15s ease}
+.btn:hover{transform:translateY(-1px);box-shadow:0 0 0 1px rgba(196,181,253,.55) inset,0 14px 34px -10px rgba(124,58,237,.95)}
+.btn svg{width:22px;height:22px;flex:none}
+.btn span{display:flex;flex-direction:column;line-height:1.15}
+.btn b{font:800 18px/1.1 var(--text);color:#fff}
+.btn small{font:600 13px/1.3 var(--text);color:#e6dcff;opacity:.9;margin-top:3px}
+.textlink{font-weight:700;color:var(--violet-pale);text-decoration:none;border-bottom:1px solid rgba(196,181,253,.35);padding-bottom:1px}
+.textlink:hover{border-bottom-color:var(--violet-pale)}
+
+/* ══ Top bar ══ */
+.topbar{position:sticky;top:0;z-index:20;background:rgba(10,13,26,.78);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(34,40,69,.7)}
+.topbar .wrap{display:flex;align-items:center;gap:22px;height:64px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;margin-right:auto}
+.brand img{width:30px;height:30px;border-radius:8px}
+.brand b{font:800 18px var(--text);letter-spacing:-.01em}
+.topnav{display:flex;gap:4px}
+.topnav a{padding:8px 12px;border-radius:9px;font-size:15px;font-weight:600;color:var(--ink-3);text-decoration:none}
+.topnav a:hover{color:var(--ink);background:var(--panel)}
+.langsw{display:flex;border:1px solid var(--line-2);border-radius:10px;overflow:hidden}
+.langsw button{font:700 13px var(--text);letter-spacing:.04em;color:var(--ink-3);background:none;border:0;padding:7px 10px;cursor:pointer}
+.langsw button[aria-pressed="true"]{color:var(--ink);background:var(--violet-wash)}
+.mini{font:800 14px var(--text);color:#fff;text-decoration:none;padding:9px 16px;border-radius:10px;background:var(--violet-btn)}
+.mini:hover{background:#7c3aed}
+@media (max-width:900px){.topnav{display:none}}
+@media (max-width:420px){.topbar .wrap{gap:12px}.brand b{font-size:16px}.mini{padding:8px 12px}}
+
+/* ══ Hero ══ */
+.hero{position:relative;padding:clamp(40px,7vw,88px) 0 clamp(56px,7vw,96px)}
+.hero::before{content:"";position:absolute;inset:-80px 0 auto;height:720px;z-index:-1;pointer-events:none;
+  background:radial-gradient(60% 55% at 72% 38%,rgba(139,92,246,.20),transparent 70%),
+             radial-gradient(40% 40% at 15% 10%,rgba(80,110,255,.10),transparent 70%)}
+.hero-grid{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.25fr);gap:clamp(32px,4.5vw,64px);align-items:center}
+.hero h1{font:800 clamp(48px,6.6vw,86px)/.95 var(--display);letter-spacing:-.012em;margin-bottom:24px;text-wrap:balance}
+.hero .lede{margin-bottom:32px;max-width:34em}
+.cta-row{display:flex;flex-wrap:wrap;align-items:center;gap:18px 28px}
+.facts{display:flex;flex-wrap:wrap;gap:8px 22px;list-style:none;margin:30px 0 0;padding:0;font-size:15px;font-weight:600;color:var(--ink-3)}
+.facts li{display:flex;align-items:center;gap:8px}
+.facts svg{width:17px;height:17px;flex:none;stroke:var(--ready);fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:1000px){
+  .hero-grid{grid-template-columns:1fr}
+  .hero h1{max-width:12ch}
+}
+
+/* ══ The game scene: a stand-in for your screen ══ */
+.scene{position:relative;margin:0;aspect-ratio:16/10;border-radius:var(--r-lg);overflow:hidden;
+  background:#05070e;isolation:isolate;
+  box-shadow:0 0 0 1px rgba(196,181,253,.16),0 40px 80px -30px rgba(0,0,0,.9),0 0 120px -40px rgba(139,92,246,.45)}
+.scene-art{position:absolute;inset:-14px;z-index:-1;
+  background:url("hero-champions.jpg") center 38%/cover no-repeat;
+  filter:blur(2.5px) saturate(1.08) brightness(.62)}
+.scene::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(120% 90% at 40% 45%,transparent 45%,rgba(3,5,12,.65)),
+             linear-gradient(180deg,rgba(3,5,12,.15),transparent 30%,transparent 62%,rgba(3,5,12,.55))}
+.scene-clock{position:absolute;top:3.5%;right:3%;font:700 15px/1 var(--display);color:#e9edf7;
+  background:rgba(4,6,12,.62);border:1px solid rgba(255,255,255,.08);border-radius:7px;padding:6px 9px;
+  font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.scene .team{--s:1.3;position:absolute;right:3.2%;top:50%;transform:translateY(-50%)}
+.chat{position:absolute;left:3%;bottom:4.5%;width:56%;display:flex;flex-direction:column;gap:3px;
+  font:600 13px/1.35 var(--text);color:#e8ecf5;text-shadow:0 1px 2px rgba(0,0,0,.9);
+  padding:9px 11px;border-radius:8px;background:linear-gradient(90deg,rgba(4,6,12,.62),rgba(4,6,12,.28))}
+.chat p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:opacity .6s ease}
+.chat .ts{color:#b8bfd3}
+.chat .en{color:var(--enemy)}
+.chat .sp-name{color:#ffe08a}
+.chat .ally{color:#8fd0ff}
+.chat .old{opacity:.55}
+.chat .fresh{animation:fresh 2.4s ease-out}
+@keyframes fresh{0%{background:rgba(139,92,246,.42);box-shadow:-11px 0 0 0 var(--violet)}100%{background:transparent;box-shadow:-11px 0 0 0 transparent}}
+.scene-cap{margin-top:14px;font-size:14px;color:var(--ink-4);text-align:center}
+@media (max-width:640px){
+  .scene{aspect-ratio:1/1.02}
+  .scene-art{background-position:42% 40%}
+  .chat{width:60%;font-size:11px;padding:7px 8px;gap:2px}
+  .scene-clock{font-size:13px}
+  .scene .team{--s:1}
+}
+
+/* ══ The team display, after src/overlay.py's _paint_team at scale --s ══
+   A round portrait, then each spell as a rounded square. Down: the icon in
+   grey, a light dim over all of it, and a darker wedge over the part of the
+   cooldown still to run, shrinking clockwise from twelve o'clock. The number
+   sits astride the icon's bottom edge (team_timer_below, the default), white,
+   amber under fifteen seconds. Back up: a green ring for the five seconds READY
+   would linger elsewhere. An enemy with nothing down is drawn at 45 %. */
+.team{--s:1;display:flex;flex-direction:column;gap:calc(5px*var(--s))}
+.mem{display:flex;gap:calc(5px*var(--s));height:calc(39px*var(--s));transition:opacity .45s ease}
+.mem.rest{opacity:.45}
+.pt{width:calc(32px*var(--s));height:calc(32px*var(--s));border-radius:50%;flex:none;
+  box-shadow:0 0 0 calc(1.2px*var(--s)) rgba(0,0,0,.67)}
+.sps{display:flex;gap:calc(3px*var(--s));padding-top:calc(1px*var(--s))}
+.sp{position:relative;width:calc(30px*var(--s));height:calc(30px*var(--s));border-radius:calc(4px*var(--s));flex:none;
+  transition:box-shadow .25s ease}
+.sp img{width:100%;height:100%;border-radius:inherit}
+.sp::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(0,0,0,.63);pointer-events:none}
+.sp i{position:absolute;inset:0;border-radius:inherit;display:none;
+  background:conic-gradient(transparent 0 calc(var(--p,0)*1turn),rgba(4,6,10,.47) 0),rgba(4,6,10,.216)}
+.sp b{position:absolute;z-index:2;left:calc(-1.5px*var(--s));right:calc(-1.5px*var(--s));
+  top:calc(100% - 7px*var(--s));height:calc(14px*var(--s));display:none;
+  font:700 calc(15.5px*var(--s))/calc(14px*var(--s)) var(--display);text-align:center;color:var(--num);
+  font-variant-numeric:tabular-nums;letter-spacing:.01em;
+  text-shadow:1px 0 0 #000,-1px 0 0 #000,0 1px 0 #000,0 -1px 0 #000,1px 1px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,0 0 3px rgba(0,0,0,.9)}
+.sp.down img{filter:grayscale(1)}
+.sp.down i,.sp.down b{display:block}
+.sp.short b{font-size:calc(17px*var(--s))}
+.sp.soon b{color:var(--soon)}
+.sp.ready{box-shadow:0 0 0 calc(2px*var(--s)) var(--ready)}
+.team.resetting .mem{opacity:0}
+
+/* ══ Sections ══ */
+section{position:relative;padding:clamp(72px,9vw,128px) 0}
+#how,#install,#faq,.close{padding-top:0}
+.sec-head{display:grid;gap:18px;margin-bottom:clamp(36px,4.5vw,56px);max-width:760px}
+
+/* ══ Fair play ══ */
+.fair{background:linear-gradient(180deg,var(--field),var(--field-2) 30%,var(--field-2) 70%,var(--field));
+  border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.fair-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(32px,5vw,72px);align-items:start}
+.shield{width:54px;height:54px;border-radius:15px;display:grid;place-items:center;margin-bottom:6px;
+  background:var(--violet-wash);box-shadow:inset 0 0 0 1px rgba(167,139,250,.35)}
+.shield svg{width:28px;height:28px;stroke:var(--violet-pale);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lists{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.list{padding:24px 22px;border-radius:var(--r-md);background:var(--panel);border:1px solid var(--line)}
+.list h3{font:700 24px/1 var(--display);margin-bottom:16px}
+.list ul{list-style:none;margin:0;padding:0;display:grid;gap:12px;font-size:15.5px;line-height:1.45}
+.list li{display:grid;grid-template-columns:20px 1fr;gap:10px}
+.list svg{width:18px;height:18px;margin-top:2px;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.list.no svg{stroke:#ff8f8f}
+.list.yes svg{stroke:var(--ready)}
+.fair-foot{margin-top:22px;font-size:15px;color:var(--ink-3);max-width:70ch}
+@media (max-width:960px){.fair-grid{grid-template-columns:1fr}}
+@media (max-width:620px){.lists{grid-template-columns:1fr}}
+
+/* ══ Features: one working miniature per card ══ */
+.bento{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card{position:relative;display:flex;flex-direction:column;gap:12px;padding:26px;border-radius:var(--r-lg);
+  background:linear-gradient(180deg,var(--panel-2),var(--panel));border:1px solid var(--line)}
+.card p{font-size:15.5px;line-height:1.55;color:var(--ink-3)}
+.card .widget{margin-top:auto;padding-top:12px}
+.card.big{grid-column:span 2;grid-row:span 2}
+.card.big h3{font:700 32px/1.05 var(--display)}
+.card.big .widget{margin-top:4px;padding-top:0;display:flex;flex-direction:column;flex:1}
+.card.big .stage{flex:1;aspect-ratio:auto;min-height:320px}
+@media (max-width:980px){.bento{grid-template-columns:1fr 1fr}.card.big{grid-column:span 2;grid-row:auto}}
+@media (max-width:640px){.bento{grid-template-columns:1fr}.card.big{grid-column:auto}.card{padding:22px 18px}}
+
+/* display switcher */
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px}
+.tabs button{font:700 14px var(--text);color:var(--ink-3);background:var(--field);border:1px solid var(--line-2);
+  border-radius:999px;padding:8px 15px;cursor:pointer}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected="true"]{color:#fff;background:var(--violet-btn);border-color:transparent}
+.tabs .def{font-weight:600;opacity:.75;margin-left:4px}
+.stage{position:relative;aspect-ratio:16/8.6;border-radius:var(--r-md);overflow:hidden;background:#05070e;isolation:isolate;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.stage .scene-art{filter:blur(4px) saturate(1) brightness(.45);background-position:center 55%}
+.stage-in{position:absolute;inset:0}
+.stage .team{--s:1.12;position:absolute;right:3%;top:50%;transform:translateY(-50%)}
+@media (max-width:980px){.card.big .stage{flex:none;aspect-ratio:16/9;min-height:0}}
+@media (max-width:640px){.card.big .stage{aspect-ratio:4/3.6}.stage .team{--s:.9}}
+
+/* the track display */
+.trk{position:absolute;top:9%;left:12%;right:12%;height:62px;border-radius:10px;
+  background:rgba(8,10,20,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+.trk::before{content:"";position:absolute;left:18px;right:18px;top:22px;height:1px;background:rgba(255,255,255,.28)}
+.trk .mk{position:absolute;top:6px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;transition:left .2s linear}
+.trk-in{position:absolute;left:18px;right:18px;top:0;bottom:0}
+.tok{position:relative;width:32px;height:32px}
+.tok .f{width:32px;height:32px;border-radius:50%;box-shadow:0 0 0 1.5px rgba(0,0,0,.7)}
+.tok .s{position:absolute;right:-6px;bottom:-4px;width:17px;height:17px;border-radius:4px;box-shadow:0 0 0 1.5px #000}
+.lt{font:700 14px/1 var(--display);margin-top:4px;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #000}
+.is-far{color:var(--far)}.is-mid{color:var(--mid)}.is-near{color:var(--near)}.is-ready{color:var(--ready)}
+/* the cards display */
+.cds{position:absolute;top:10%;left:50%;transform:translateX(-50%);display:flex;gap:14px}
+.cdc{display:flex;flex-direction:column;align-items:center;gap:6px;padding:9px 10px 8px;border-radius:12px;background:rgba(8,10,20,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07)}
+.ring{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;
+  background:conic-gradient(var(--c) 0 calc(var(--p)*1turn),rgba(255,255,255,.12) 0)}
+.ring .tok{width:38px;height:38px}
+.ring .f{width:38px;height:38px;box-shadow:0 0 0 3px #0b0e19}
+/* the rows display */
+.rws{position:absolute;right:4%;top:50%;transform:translateY(-50%);width:min(250px,58%);display:grid;gap:6px}
+.rw{display:grid;grid-template-columns:24px 20px 1fr auto;align-items:center;gap:7px;padding:6px 9px 9px;border-radius:9px;
+  background:rgba(8,10,20,.6);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);position:relative;font:700 13px/1 var(--text);color:#e9edf7}
+.rw .f{width:24px;height:24px;border-radius:50%}
+.rw .s{width:20px;height:20px;border-radius:4px}
+.rw .lt{margin:0}
+.rw .g{position:absolute;left:9px;right:9px;bottom:4px;height:3px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden}
+.rw .g i{display:block;height:100%;width:calc(var(--p)*100%);background:var(--c);border-radius:2px}
+.stage-empty{position:absolute;inset:auto 0 8% 0;text-align:center;font-size:13px;color:rgba(233,237,247,.6)}
+
+/* exact cooldowns */
+.exact{display:grid;gap:8px}
+.ex{display:grid;grid-template-columns:30px 26px 1fr auto;align-items:center;gap:10px;padding:8px 12px 8px 8px;border-radius:12px;background:var(--field);border:1px solid var(--line)}
+.ex .f{width:30px;height:30px;border-radius:50%}
+.ex .s{width:26px;height:26px;border-radius:5px}
+.ex span{font-size:13.5px;font-weight:600;color:var(--ink-3);line-height:1.2}
+.ex em{font:700 22px/1 var(--display);font-style:normal;color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* modes */
+.modes{display:grid;gap:6px}
+.mode{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:9px 12px;border-radius:11px;
+  background:var(--field);border:1px solid var(--line);font:600 14.5px var(--text);color:var(--ink-2);cursor:pointer;text-align:left}
+.mode .sw{position:relative;width:34px;height:20px;border-radius:999px;background:#2a3050;flex:none;transition:background .2s}
+.mode .sw::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#aab2cc;transition:transform .2s,background .2s}
+.mode[aria-checked="true"] .sw{background:var(--violet-btn)}
+.mode[aria-checked="true"] .sw::after{transform:translateX(14px);background:#fff}
+.mode[aria-checked="false"]{color:var(--ink-4)}
+
+/* small widgets */
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:7px;font-size:13.5px;font-weight:700;color:var(--ink-2);
+  padding:7px 11px;border-radius:999px;background:var(--field);border:1px solid var(--line)}
+.chip svg{width:15px;height:15px;stroke:var(--violet-pale);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.backup{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;background:var(--field);border:1px solid var(--line)}
+.backup .team{--s:1.1}
+.backup .waves{display:flex;align-items:center;gap:3px;height:26px}
+.backup .waves i{width:3px;border-radius:2px;background:var(--violet-2);height:30%;animation:wave 1.4s ease-in-out infinite}
+.backup .waves i:nth-child(2){animation-delay:.15s}.backup .waves i:nth-child(3){animation-delay:.3s}
+.backup .waves i:nth-child(4){animation-delay:.45s}.backup .waves i:nth-child(5){animation-delay:.6s}
+@keyframes wave{0%,100%{height:25%}50%{height:95%}}
+.backup span{font-size:14px;font-weight:700;color:var(--ink)}
+.meter{display:grid;gap:7px}
+.meter .bar{height:10px;border-radius:999px;background:var(--field);border:1px solid var(--line);overflow:hidden}
+.meter .bar i{display:block;width:1.2%;min-width:5px;height:100%;background:var(--ready);border-radius:999px}
+.meter span{display:flex;justify-content:space-between;font-size:13px;color:var(--ink-4);font-weight:600}
+
+/* ══ How it works ══ */
+.flow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;counter-reset:step;list-style:none;margin:0;padding:0}
+.flow li{position:relative;display:flex;flex-direction:column;gap:10px;padding:24px;border-radius:var(--r-lg);background:var(--panel);border:1px solid var(--line)}
+.flow .n{font:800 15px/1 var(--display);color:var(--violet-pale);width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--violet-wash)}
+.flow p{font-size:15.5px;color:var(--ink-3);line-height:1.55}
+.flow .viz{margin-top:auto;padding-top:12px;min-height:92px;display:flex;align-items:center}
+.flow li:not(:last-child)::after{content:"";position:absolute;right:-14px;top:38px;width:10px;height:10px;border-top:2px solid var(--line-2);border-right:2px solid var(--line-2);transform:rotate(45deg);z-index:1}
+.minichat{width:100%;padding:10px 12px;border-radius:10px;background:rgba(4,6,12,.75);font:600 13.5px/1.4 var(--text);color:#e8ecf5;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.minichat .ts{color:#b8bfd3}.minichat .en{color:var(--enemy)}.minichat .sp-name{color:#ffe08a}
+.readframe{position:relative;width:100%;padding:12px;border-radius:12px;border:1.5px dashed rgba(196,181,253,.7);background:rgba(139,92,246,.07)}
+.readframe .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.readframe .tags span{font-size:12px;font-weight:700;color:var(--violet-pale);padding:4px 8px;border-radius:999px;background:rgba(139,92,246,.16)}
+.result{display:flex;align-items:center;gap:16px}
+.result .team{--s:1.5}
+.result small{font-size:13.5px;color:var(--ink-3);line-height:1.4}
+@media (max-width:900px){.flow{grid-template-columns:1fr}.flow li:not(:last-child)::after{right:auto;left:38px;top:auto;bottom:-14px;transform:rotate(135deg)}}
+
+.cdtable{margin-top:clamp(40px,5vw,64px);padding:clamp(22px,3vw,34px);border-radius:var(--r-lg);background:var(--panel);border:1px solid var(--line)}
+.cd-head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 24px;margin-bottom:22px}
+.cd-head h3{font:700 30px/1.05 var(--display)}
+.haste{display:flex;flex-wrap:wrap;gap:8px}
+.haste button{display:inline-flex;align-items:center;gap:8px;font:700 14px var(--text);color:var(--ink-2);cursor:pointer;
+  padding:8px 13px;border-radius:999px;background:var(--field);border:1px solid var(--line-2)}
+.haste button small{font-weight:600;color:var(--ink-4)}
+.haste button::before{content:"";width:14px;height:14px;border-radius:4px;border:2px solid var(--ink-4);flex:none}
+.haste button[aria-pressed="true"]{border-color:rgba(167,139,250,.7);background:var(--violet-wash);color:var(--ink)}
+.haste button[aria-pressed="true"]::before{border-color:var(--violet-2);background:var(--violet-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 13l4 4L19 7'/%3E%3C/svg%3E") center/11px no-repeat}
+.spells{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.spell{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 8px 12px;border-radius:12px;background:var(--field);border:1px solid var(--line);text-align:center}
+.spell img{width:42px;height:42px;border-radius:7px;margin-bottom:4px}
+.spell span{font-size:13.5px;font-weight:700;color:var(--ink-3);line-height:1.2}
+.spell em{font:700 24px/1.05 var(--display);font-style:normal;color:var(--ink);font-variant-numeric:tabular-nums;transition:color .3s}
+.spell em.hasted{color:var(--ready)}
+@media (max-width:560px){.spells{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.spell{padding:12px 4px 10px}.spell span{font-size:12px}.spell em{font-size:21px}}
+.cd-note{margin-top:16px;font-size:14.5px;color:var(--ink-4);max-width:76ch}
+.notes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px;margin-top:clamp(40px,5vw,60px)}
+.notes h3{font-size:16.5px;margin-bottom:6px}
+.notes p{font-size:15px;color:var(--ink-3);line-height:1.55}
+@media (max-width:980px){.notes{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.notes{grid-template-columns:1fr}}
+
+/* ══ Install ══ */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;list-style:none;margin:0;padding:0}
+.steps li{display:flex;flex-direction:column;gap:10px;padding:26px 24px;border-radius:var(--r-lg);background:var(--panel);border:1px solid var(--line)}
+.steps .n{font:800 46px/1 var(--display);color:var(--violet-2);opacity:.9}
+.steps p{font-size:15.5px;color:var(--ink-3);line-height:1.6}
+@media (max-width:900px){.steps{grid-template-columns:1fr}}
+.before{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr) minmax(0,1fr);gap:18px 30px;margin-top:18px;padding:26px;border-radius:var(--r-lg);
+  border:1px solid rgba(255,203,87,.28);background:linear-gradient(180deg,rgba(255,203,87,.06),rgba(255,203,87,.02))}
+.before h3{font:700 26px/1.05 var(--display)}
+.before .req h4{margin:0 0 6px;font:800 16px/1.3 var(--text);color:var(--ink);display:flex;align-items:center;gap:8px}
+.before .req h4 span{font-size:11.5px;font-weight:800;letter-spacing:.03em;color:#1a1306;background:var(--soon);border-radius:999px;padding:2px 8px}
+.before p{font-size:15px;color:var(--ink-3);line-height:1.55}
+@media (max-width:900px){.before{grid-template-columns:1fr}}
+.get{display:flex;flex-wrap:wrap;align-items:center;gap:16px 28px;margin-top:34px}
+.get p{font-size:14.5px;color:var(--ink-4);max-width:52ch}
+.release{margin-top:28px;border-radius:var(--r-lg);background:var(--panel);border:1px solid var(--line);overflow:hidden}
+.release>summary,.allv>summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:18px 22px}
+.release>summary::-webkit-details-marker,.allv>summary::-webkit-details-marker{display:none}
+.release>summary b{font:700 22px/1 var(--display)}
+.release>summary .meta{font-size:14px;color:var(--ink-4);font-weight:600}
+.chev{margin-left:auto;width:12px;height:12px;border-right:2px solid var(--ink-4);border-bottom:2px solid var(--ink-4);transform:rotate(45deg);transition:transform .2s}
+details[open]>summary .chev{transform:rotate(225deg)}
+.notes-body{padding:0 22px 22px;font-size:15px;color:var(--ink-3);line-height:1.6;max-width:84ch}
+.notes-body h4{margin:18px 0 6px;font:800 13px var(--text);letter-spacing:.06em;color:var(--violet-pale)}
+.notes-body ul{margin:0;padding-left:20px;display:grid;gap:5px}
+.notes-body p{margin:6px 0}
+.notes-body em{font-style:normal;font-weight:700;color:var(--ink)}
+.allv{margin-top:12px;border-radius:var(--r-lg);border:1px solid var(--line)}
+.allv>summary{font-weight:700;color:var(--ink-2)}
+.versions{padding:0 14px 14px;display:grid;gap:8px}
+.versions details{border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+.versions summary{list-style:none;cursor:pointer;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;padding:12px 14px;font-size:14.5px}
+.versions summary::-webkit-details-marker{display:none}
+.v-tag{font:700 18px var(--display);color:var(--ink)}
+.v-latest{font-size:12px;font-weight:800;color:#0b2a1b;background:var(--ready);border-radius:999px;padding:2px 8px}
+.v-when,.v-size{color:var(--ink-4);font-weight:600}
+.v-get{margin-left:auto;font-weight:800;color:var(--violet-pale);text-decoration:none}
+.versions .notes-body{padding:0 14px 14px}
+.versions-status{padding:4px 8px 6px;font-size:14px;color:var(--ink-4)}
+
+/* ══ FAQ ══ */
+.faq{display:grid;gap:10px;max-width:880px}
+.faq details{border-radius:var(--r-md);background:var(--panel);border:1px solid var(--line)}
+.faq details[open]{border-color:var(--line-2)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:18px;padding:18px 22px;font:700 17px/1.4 var(--text);color:var(--ink)}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";width:10px;height:10px;flex:none;border-right:2px solid var(--ink-4);border-bottom:2px solid var(--ink-4);transform:rotate(45deg);transition:transform .2s}
+.faq details[open] summary::after{transform:rotate(225deg)}
+.faq .a{padding:0 22px 20px;font-size:15.5px;line-height:1.65;color:var(--ink-3)}
+
+/* ══ Closing call ══ */
+.close{text-align:center;padding-bottom:clamp(80px,9vw,120px)}
+.close .team{--s:1.25;display:inline-flex;flex-direction:row;gap:14px;margin-bottom:28px}
+.close h2{font-size:clamp(40px,6vw,72px)}
+.close .lede{margin:16px auto 32px}
+.close .cta-row{justify-content:center}
+
+/* ══ Footer ══ */
+footer{border-top:1px solid var(--line);padding:30px 0 40px;font-size:14px;color:var(--ink-4)}
+.foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px}
+.foot .brand{margin-right:0}
+.foot .brand img{width:24px;height:24px;border-radius:6px}
+.foot .brand b{font-size:15px}
+.foot a{text-decoration:none;font-weight:600}
+.foot a:hover{color:var(--ink)}
+.foot .push{margin-left:auto}
+.legal{margin-top:18px;font-size:13px;line-height:1.6;color:var(--ink-4);max-width:96ch}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+<!-- structured-data:begin -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Flashwatch",
+  "url": "https://flashwatch.app/",
+  "applicationCategory": "GameApplication",
+  "applicationSubCategory": "League of Legends overlay",
+  "operatingSystem": "Windows 10, Windows 11",
+  "softwareVersion": "2.0.0",
+  "downloadUrl": "https://github.com/abenfraj/flashwatch/releases/latest",
+  "installUrl": "https://flashwatch.app/#install",
+  "screenshot": "https://flashwatch.app/og-image.jpg",
+  "image": "https://flashwatch.app/logo.png",
+  "inLanguage": [
+    "en",
+    "fr"
+  ],
+  "isAccessibleForFree": true,
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "EUR"
+  },
+  "author": {
+    "@type": "Person",
+    "name": "abenfraj",
+    "url": "https://github.com/abenfraj"
+  },
+  "description": "A free Windows overlay for League of Legends that tracks enemy summoner spell and ultimate cooldowns by reading the match chat on screen. No installation, no injection, no memory reading and nothing to press during a game."
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Windows says the file is dangerous, is that normal?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. An executable without a signing certificate triggers SmartScreen (“Windows protected your PC”), and sometimes a browser warning on download. Some antivirus products also flag programs packaged this way on principle: if yours deletes the file, you have to allow it explicitly. Signing the program would mean paying for a certificate."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Nothing shows up during my match.",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "In order: is League in borderless windowed? Does the program's language match your client's? Has an enemy actually used a summoner spell yet — with no announcement, the display stays deliberately quiet. If all of that is fine, press Test on the home page: it reads a real game frame that ships with the program, so a pass means everything but the capture of your own screen works. If it passes and your match still shows nothing, open Troubleshooting → Frame the chat and look at what the area really reads."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is it heavy on resources?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Idle, the loop costs about 0.2 % of one core: the chat area image is compared from one capture to the next, and text recognition only runs when something changed. A few percent during an active read, on a single core."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Can I run it twice?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The program handles it: the second copy tells you and bows out, rather than reading the same chat twice and drawing two displays. Since nothing appears for the first two or three seconds, one double-click too many is easily done."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Where are my settings?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "In an assets folder created next to the executable: settings, cached icons and the flashwatch.log file. The program is portable — move the folder and you keep everything. If the location is read-only, it falls back to %LOCALAPPDATA%\\Flashwatch."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is it just a Flash timer?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No — it is a timer for every summoner spell. Flash is the one everybody counts, so it is the one people ask about, but Teleport, Heal, Ignite, Exhaust, Barrier, Cleanse, Ghost and Smite are tracked exactly the same way, from the same announcement, with the cooldown the game gives each of them. Ultimates too, if you want them."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What about enemy ultimates?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Tracked too, but marked as an estimate: their cooldown depends on rank and ability haste, neither of which is visible on screen. The rank is inferred from the match clock, and the estimate is replaced by the exact value if a line states a remaining time."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does it work at 1440p, 4K, on two monitors?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. No coordinate is hardcoded: the chat area is recognised by its content, not its position, which covers resolutions, HUD scales and windowed mode. The display goes wherever you want on any monitor."
+      }
+    }
+  ]
+}
+</script>
+<!-- structured-data:end -->
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <img src="logo-96.png" alt="" width="30" height="30" decoding="async">
+      <b>Flashwatch</b>
+    </a>
+    <nav class="topnav" data-i18n-label="nav.label" aria-label="Sections">
+      <a href="#features" data-i18n="nav.features">Features</a>
+      <a href="#how" data-i18n="nav.how">How it works</a>
+      <a href="#fair-play" data-i18n="nav.fair">Fair play</a>
+      <a href="#install" data-i18n="nav.install">Install</a>
+      <a href="#faq" data-i18n="nav.faq">FAQ</a>
+    </nav>
+    <div class="langsw" role="group" data-i18n-label="lang.group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-lang="fr" aria-pressed="false">FR</button>
+    </div>
+    <a class="mini" data-dl href="#install" data-i18n="nav.download">Download</a>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- ═════════════════════════════ HERO ═════════════════════════════ -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div class="hero-copy">
+      <h1 data-i18n="hero.h1">Know when their Flash is back.</h1>
+      <p class="lede" data-i18n="hero.lede">Flashwatch reads the match chat and counts every enemy summoner spell for you, right at the edge of your screen. Free, nothing to install, nothing to press during the game.</p>
+      <div class="cta-row">
+        <a class="btn" data-dl href="#install">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+          <span><b data-i18n="dl.windows">Download for Windows</b><small data-dl-detail>Windows 10/11, free</small></span>
+        </a>
+        <a class="textlink" href="#how" data-i18n="hero.how">See how it works</a>
+      </div>
+      <ul class="facts">
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span data-i18n="fact.1">Free</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span data-i18n="fact.2">One file, nothing to install</span></li>
+        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span data-i18n="fact.3">Nothing injected into the game</span></li>
+      </ul>
+    </div>
+
+    <div>
+      <!-- The signature: your screen, with the default display at its right
+           edge, driven by the chat lines in its corner. Static markup, so the
+           icons are there even before (or without) the script. -->
+      <figure class="scene" id="scene" role="img" data-i18n-label="hero.scene" aria-label="A League of Legends game with the Flashwatch team display at the right edge: each enemy's summoner spells, greyed with the seconds left while they are down.">
+        <div class="scene-art" aria-hidden="true"></div>
+        <div class="scene-clock" id="scene-clock" aria-hidden="true">14:02</div>
+        <div class="team" id="hero-team" aria-hidden="true">
+          <div class="mem"><img class="pt" src="img/champion/Darius.webp" alt="" width="32" height="32"><div class="sps"><div class="sp down" style="--p:.36"><img src="img/spell/SummonerFlash.webp" alt=""><i></i><b>3:12</b></div><div class="sp"><img src="img/spell/SummonerTeleport.webp" alt=""><i></i><b></b></div></div></div>
+          <div class="mem"><img class="pt" src="img/champion/Viego.webp" alt="" width="32" height="32"><div class="sps"><div class="sp"><img src="img/spell/SummonerFlash.webp" alt=""><i></i><b></b></div><div class="sp down soon short" style="--p:.79"><img src="img/spell/SummonerSmite.webp" alt=""><i></i><b>19</b></div></div></div>
+          <div class="mem rest"><img class="pt" src="img/champion/Ahri.webp" alt="" width="32" height="32"><div class="sps"><div class="sp"><img src="img/spell/SummonerFlash.webp" alt=""><i></i><b></b></div><div class="sp"><img src="img/spell/SummonerDot.webp" alt=""><i></i><b></b></div></div></div>
+          <div class="mem"><img class="pt" src="img/champion/Jinx.webp" alt="" width="32" height="32"><div class="sps"><div class="sp down soon short" style="--p:.98"><img src="img/spell/SummonerFlash.webp" alt=""><i></i><b>7</b></div><div class="sp"><img src="img/spell/SummonerHeal.webp" alt=""><i></i><b></b></div></div></div>
+          <div class="mem"><img class="pt" src="img/champion/Thresh.webp" alt="" width="32" height="32"><div class="sps"><div class="sp"><img src="img/spell/SummonerFlash.webp" alt=""><i></i><b></b></div><div class="sp down" style="--p:.55"><img src="img/spell/SummonerExhaust.webp" alt=""><i></i><b>1:47</b></div></div></div>
+        </div>
+        <div class="chat" id="hero-chat" aria-hidden="true">
+          <p class="old"><span class="ts">(12:14)</span> <span class="en">Darius</span> used <span class="sp-name">Flash</span></p>
+          <p class="old"><span class="ts">(12:51)</span> <span class="en">Viego</span> used <span class="sp-name">Smite</span></p>
+          <p><span class="ts">(13:58)</span> <span class="ally">[Team] Lux:</span> drake in 30</p>
+        </div>
+      </figure>
+      <p class="scene-cap" data-i18n="hero.cap">The default display, simulated. In a game the chat lines come from League itself; Flashwatch only reads them.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════ FAIR PLAY ═══════════════════════════ -->
+<section class="fair" id="fair-play">
+  <span id="securite"></span><span id="rules"></span>
+  <div class="wrap fair-grid">
+    <div class="sec-head" style="margin-bottom:0">
+      <div class="shield" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.8 4.6 5.9v5.4c0 4.6 3.1 8.4 7.4 9.9 4.3-1.5 7.4-5.3 7.4-9.9V5.9Z"/><path d="M9 12.2l2.1 2.1L15.4 10"/></svg></div>
+      <h2 data-i18n="fair.h2">It reads your screen. It never touches the game.</h2>
+      <p class="lede" data-i18n="fair.lede">Flashwatch reads the chat you can already see, and the read-only feed the game itself publishes on your PC for companion apps — the same information as the scoreboard. Then it does the arithmetic you would otherwise do in your head.</p>
+      <p class="fair-foot" data-i18n="fair.foot">Flashwatch is an independent project, not affiliated with or endorsed by Riot Games. The source is public, and every release is built from it by an automated workflow you can inspect.</p>
+    </div>
+    <div class="lists">
+      <div class="list no">
+        <h3 data-i18n="safe.never">Never</h3>
+        <ul>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span data-i18n="safe.n1">No injection into League of Legends</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span data-i18n="safe.n2">No reading of the game's memory</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span data-i18n="safe.n3">No game file modified</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span data-i18n="safe.n4">No automated keyboard or mouse action</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg><span data-i18n="safe.n5">No connection to the game servers</span></li>
+        </ul>
+      </div>
+      <div class="list yes">
+        <h3 data-i18n="safe.only">Only</h3>
+        <ul>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span data-i18n="safe.y1">A screenshot of the chat area</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span data-i18n="safe.y2">Text recognition, run locally</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span data-i18n="safe.y3">Countdowns computed on your machine</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span data-i18n="safe.y4">A transparent window over the game</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span data-i18n="safe.y5">A one-off download of the public icons</span></li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg><span data-i18n="safe.y6">The game's local, read-only data feed: mode, clock, scoreboard</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ FEATURES ═══════════════════════════ -->
+<section id="features">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 data-i18n="feat.h2">Made to be forgotten mid-game</h2>
+      <p class="lede" data-i18n="feat.lede">Start it before you queue. It finds the game, finds the chat, and stays out of the way until an enemy burns a spell.</p>
+    </div>
+
+    <div class="bento">
+      <article class="card big" id="displays">
+        <h3 data-i18n="feat.disp.h">Four displays, one click apart</h3>
+        <p data-i18n="feat.disp.p">The enemy team down the side of the screen by default. Prefer a track along the top, fixed cards or compact rows? Switch whenever you like: each one keeps its own place on screen.</p>
+        <div class="widget">
+          <div class="tabs" role="tablist" data-i18n-label="feat.disp.tabs" aria-label="Displays">
+            <button type="button" role="tab" aria-selected="true" data-show="team"><span data-i18n="disp.team">Team</span><span class="def" data-i18n="disp.default">default</span></button>
+            <button type="button" role="tab" aria-selected="false" data-show="bar" data-i18n="disp.bar">Track</button>
+            <button type="button" role="tab" aria-selected="false" data-show="cards" data-i18n="disp.cards">Cards</button>
+            <button type="button" role="tab" aria-selected="false" data-show="list" data-i18n="disp.list">Rows</button>
+          </div>
+          <div class="stage" aria-hidden="true">
+            <div class="scene-art"></div>
+            <div class="stage-in" id="stage"></div>
+          </div>
+        </div>
+      </article>
+
+      <article class="card">
+        <h3 data-i18n="feat.exact.h">The right cooldown for each enemy</h3>
+        <p data-i18n="feat.exact.p">It reads every enemy's boots, runes and level from the game's own feed. One Flash is 5:00, another 4:14.</p>
+        <div class="widget exact" aria-hidden="true">
+          <div class="ex"><img class="f" src="img/champion/Jinx.webp" alt=""><img class="s" src="img/spell/SummonerFlash.webp" alt=""><span data-i18n="exact.1">No haste</span><em>5:00</em></div>
+          <div class="ex"><img class="f" src="img/champion/Ahri.webp" alt=""><img class="s" src="img/spell/SummonerFlash.webp" alt=""><span data-i18n="exact.2">Cosmic Insight</span><em>4:14</em></div>
+          <div class="ex"><img class="f" src="img/champion/Thresh.webp" alt=""><img class="s" src="img/spell/SummonerFlash.webp" alt=""><span data-i18n="exact.3">Insight + Ionian Boots</span><em>3:54</em></div>
+        </div>
+      </article>
+
+      <article class="card">
+        <h3 data-i18n="feat.modes.h">Asleep in ARAM and Arena</h3>
+        <p data-i18n="feat.modes.p">Summoner's Rift and the Practice Tool by default. In a mode you have switched off, it captures nothing at all.</p>
+        <div class="widget modes">
+          <button type="button" class="mode" role="switch" aria-checked="true"><span data-i18n="mode.sr">Summoner's Rift</span><i class="sw"></i></button>
+          <button type="button" class="mode" role="switch" aria-checked="true"><span data-i18n="mode.pt">Practice Tool</span><i class="sw"></i></button>
+          <button type="button" class="mode" role="switch" aria-checked="false"><span>ARAM</span><i class="sw"></i></button>
+          <button type="button" class="mode" role="switch" aria-checked="false"><span data-i18n="mode.arena">Arena</span><i class="sw"></i></button>
+        </div>
+      </article>
+
+      <article class="card">
+        <h3 data-i18n="feat.way.h">Never in your way</h3>
+        <p data-i18n="feat.way.p">Locked, every click goes through it and it can't steal focus in a fight. It steps aside when you alt-tab, and does not exist outside a game.</p>
+        <div class="widget chips">
+          <span class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8-6 2-2 6Z"/></svg><span data-i18n="way.1">Click-through</span></span>
+          <span class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="13" height="10" rx="2"/><path d="M8 19h13V9"/></svg><span data-i18n="way.2">Hides on alt-tab</span></span>
+          <span class="chip"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></svg><span data-i18n="way.3">Gone outside games</span></span>
+        </div>
+      </article>
+
+      <article class="card">
+        <h3 data-i18n="feat.sound.h">Hear it come back</h3>
+        <p data-i18n="feat.sound.p">A sound when a spell is back up, and a warning a few seconds before, if you want them.</p>
+        <div class="widget backup" aria-hidden="true">
+          <div class="team"><div class="mem" style="height:auto"><div class="sps"><div class="sp ready"><img src="img/spell/SummonerFlash.webp" alt=""><i></i><b></b></div></div></div></div>
+          <div class="waves"><i></i><i></i><i></i><i></i><i></i></div>
+          <span data-i18n="sound.line">Flash is back</span>
+        </div>
+      </article>
+
+      <article class="card">
+        <h3 data-i18n="feat.light.h">Light on your PC</h3>
+        <p data-i18n="feat.light.p">Text recognition only runs when the chat changes. At rest it uses about 0.2 % of one core.</p>
+        <div class="widget meter" aria-hidden="true">
+          <div class="bar"><i></i></div>
+          <span><b style="color:var(--ready)">0.2 %</b><span data-i18n="light.core">of one CPU core</span></span>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- ═════════════════════════ HOW IT WORKS ═════════════════════════ -->
+<section id="how">
+  <span id="fonctionnement"></span>
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 data-i18n="how.h2">From a chat line to a timer</h2>
+      <p class="lede" data-i18n="how.lede">Nothing is guessed. Every timer starts from a sentence the game prints itself, and only ever prints about the enemy team.</p>
+    </div>
+
+    <ol class="flow">
+      <li>
+        <span class="n">1</span>
+        <h3 data-i18n="how.1.h">The game announces it</h3>
+        <p data-i18n="how.1.p">When an enemy uses a summoner spell, League writes it in your chat. It never writes that line for your own team.</p>
+        <div class="viz"><div class="minichat" data-i18n="how.chat"><span class="ts">(14:04)</span> <span class="en">Ahri</span> used <span class="sp-name">Flash</span></div></div>
+      </li>
+      <li>
+        <span class="n">2</span>
+        <h3 data-i18n="how.2.h">Flashwatch reads it</h3>
+        <p data-i18n="how.2.p">A capture of the chat area only, five times a second, read on your PC. The game's local feed adds that enemy's boots and runes.</p>
+        <div class="viz"><div class="readframe"><div class="minichat" data-i18n="how.chat2"><span class="ts">(14:04)</span> <span class="en">Ahri</span> used <span class="sp-name">Flash</span></div><div class="tags"><span data-i18n="how.tag1">Read on your PC</span><span data-i18n="how.tag2">Cosmic Insight: 4:14</span></div></div></div>
+      </li>
+      <li>
+        <span class="n">3</span>
+        <h3 data-i18n="how.3.h">The timer runs</h3>
+        <p data-i18n="how.3.p">The spell greys out at the edge of your screen and counts down, then gets a green ring when it is back.</p>
+        <div class="viz result" aria-hidden="true">
+          <div class="team"><div class="mem"><img class="pt" src="img/champion/Ahri.webp" alt=""><div class="sps"><div class="sp down" style="--p:.004"><img src="img/spell/SummonerFlash.webp" alt=""><i></i><b>4:14</b></div><div class="sp"><img src="img/spell/SummonerDot.webp" alt=""><i></i><b></b></div></div></div></div>
+        </div>
+      </li>
+    </ol>
+
+    <div class="cdtable">
+      <div class="cd-head">
+        <h3 data-i18n="cd.h">Every cooldown it counts from</h3>
+        <div class="haste" role="group" data-i18n-label="cd.group" aria-label="Summoner spell haste">
+          <button type="button" aria-pressed="false" data-haste="18"><span data-i18n="cd.ci">Cosmic Insight</span><small>+18</small></button>
+          <button type="button" aria-pressed="false" data-haste="10"><span data-i18n="cd.boots">Ionian Boots</span><small>+10</small></button>
+        </div>
+      </div>
+      <div class="spells">
+        <div class="spell"><img src="img/spell/SummonerFlash.webp" alt="" loading="lazy"><span data-i18n="sp.flash">Flash</span><em data-base="300">5:00</em></div>
+        <div class="spell"><img src="img/spell/SummonerTeleport.webp" alt="" loading="lazy"><span data-i18n="sp.tp">Teleport</span><em data-base="300">5:00</em></div>
+        <div class="spell"><img src="img/spell/SummonerHaste.webp" alt="" loading="lazy"><span data-i18n="sp.ghost">Ghost</span><em data-base="240">4:00</em></div>
+        <div class="spell"><img src="img/spell/SummonerHeal.webp" alt="" loading="lazy"><span data-i18n="sp.heal">Heal</span><em data-base="240">4:00</em></div>
+        <div class="spell"><img src="img/spell/SummonerExhaust.webp" alt="" loading="lazy"><span data-i18n="sp.exhaust">Exhaust</span><em data-base="240">4:00</em></div>
+        <div class="spell"><img src="img/spell/SummonerBoost.webp" alt="" loading="lazy"><span data-i18n="sp.cleanse">Cleanse</span><em data-base="240">4:00</em></div>
+        <div class="spell"><img src="img/spell/SummonerDot.webp" alt="" loading="lazy"><span data-i18n="sp.ignite">Ignite</span><em data-base="180">3:00</em></div>
+        <div class="spell"><img src="img/spell/SummonerBarrier.webp" alt="" loading="lazy"><span data-i18n="sp.barrier">Barrier</span><em data-base="180">3:00</em></div>
+        <div class="spell"><img src="img/spell/SummonerSmite.webp" alt="" loading="lazy"><span data-i18n="sp.smite">Smite</span><em data-base="90">1:30</em></div>
+      </div>
+      <p class="cd-note" data-i18n="cd.note">From Riot's data for the current patch, with each enemy's own haste read from the game. Teleport turns into Unleashed Teleport at 10:00 and then follows the caster's level, from 5:30 down to 4:00.</p>
+    </div>
+
+    <div class="notes">
+      <div><h3 data-i18n="note.1.h">A ping counts too</h3><p data-i18n="note.1.p">A spell named without being announced as cast still starts a timer, with a ? beside it. Doubt costs a question mark, never a wrong time.</p></div>
+      <div><h3 data-i18n="note.2.h">Dated by the game clock</h3><p data-i18n="note.2.p">Announcements are dated by the match clock, so a line read two seconds late costs nothing.</p></div>
+      <div><h3 data-i18n="note.3.h">A running timer stays put</h3><p data-i18n="note.3.p">The same line read again, or one revealed by scrolling the chat, can't shift a countdown that is already running.</p></div>
+      <div><h3 data-i18n="note.4.h">Test it without a game</h3><p data-i18n="note.4.p">The Test button reads a real game frame that ships with the program, from finding the chat to starting the timers.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ INSTALL ════════════════════════════ -->
+<section id="install">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 data-i18n="install.h2">Installed in three minutes</h2>
+      <p class="lede" data-i18n="install.lede">One file, no installer, no administrator rights. Windows 10 or 11, 64-bit.</p>
+    </div>
+
+    <ol class="steps">
+      <li>
+        <span class="n">1</span>
+        <div data-i18n="install.s1"><h3>Download the file</h3><p>A single <code>.exe</code> — no Python, no installer. Put it in a folder of its own, say <code>Documents\Flashwatch</code>: it keeps its settings in an <code>assets</code> folder next to itself.</p></div>
+      </li>
+      <li>
+        <span class="n">2</span>
+        <div data-i18n="install.s2"><h3>Get past the Windows warning</h3><p>Double-click. Windows says “Windows protected your PC” because the program is not signed. Click <kbd>More info</kbd>, then <kbd>Run anyway</kbd>.</p></div>
+      </li>
+      <li>
+        <span class="n">3</span>
+        <div data-i18n="install.s3"><h3>Look for the tray icon</h3><p>No window opens: Flashwatch lives in the notification area, bottom right of the taskbar, sometimes under the <kbd>^</kbd>. Double-click it for the settings.</p></div>
+      </li>
+    </ol>
+
+    <div class="before" id="config">
+      <div>
+        <h3 data-i18n="before.h">Before your first game</h3>
+        <p style="margin-top:10px" data-i18n="before.p">The first launch walks you through both, then proves it works on a real game frame.</p>
+      </div>
+      <div class="req">
+        <h4><span data-i18n="before.must">Required</span><b data-i18n="before.1.h">Your client's language</b></h4>
+        <p data-i18n="before.1.p">Flashwatch looks for the chat wording in one language. If your League is in French, pick Français in Settings → Client language.</p>
+      </div>
+      <div class="req">
+        <h4><span data-i18n="before.must2">Required</span><b data-i18n="before.2.h">Borderless windowed</b></h4>
+        <p data-i18n="before.2.p">In League's video options, pick Borderless. In exclusive fullscreen, Windows lets no overlay draw over the game.</p>
+      </div>
+    </div>
+
+    <div class="get">
+      <a class="btn" data-dl href="#install">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        <span><b data-i18n="dl.exe">Download Flashwatch.exe</b><small data-dl-detail>Windows 10/11, free</small></span>
+      </a>
+      <p data-i18n="install.net">Internet is needed on the first launch, for the champion and spell icons (about 9 MB). After that it works offline, and it offers its own updates.</p>
+    </div>
+
+    <!-- Filled from the GitHub API; hidden until then. -->
+    <details class="release" id="latest" hidden>
+      <summary><b id="latest-tag">—</b><span class="meta" id="latest-meta"></span><span class="meta" data-i18n="latest.title">What's new</span><i class="chev"></i></summary>
+      <div class="notes-body" id="latest-notes"></div>
+    </details>
+    <details class="allv" id="versions">
+      <summary><span data-i18n="ver.h">Every version, with its notes</span><i class="chev"></i></summary>
+      <div class="versions" id="versions-list">
+        <p class="versions-status" id="versions-status" data-i18n="ver.loading">Loading versions…</p>
+      </div>
+    </details>
+  </div>
+</section>
+
+<!-- ═════════════════════════════ FAQ ══════════════════════════════ -->
+<section id="faq">
+  <div class="wrap">
+    <div class="sec-head"><h2 data-i18n="faq.h2">Questions</h2></div>
+    <div class="faq" data-i18n="faq.body">
+      <details open>
+        <summary>Windows says the file is dangerous, is that normal?</summary>
+        <div class="a">Yes. An executable without a signing certificate triggers SmartScreen (“Windows protected your PC”), and sometimes a browser warning on download. Some antivirus products also flag programs packaged this way on principle: if yours deletes the file, you have to allow it explicitly. Signing the program would mean paying for a certificate.</div>
+      </details>
+      <details>
+        <summary>Nothing shows up during my match.</summary>
+        <div class="a">In order: is League in <b>borderless windowed</b>? Does the program's <b>language</b> match your client's? Has an enemy actually used a summoner spell yet — with no announcement, the display stays deliberately quiet. If all of that is fine, press <b>Test</b> on the home page: it reads a real game frame that ships with the program, so a pass means everything but the capture of your own screen works. If it passes and your match still shows nothing, open <b>Troubleshooting → Frame the chat</b> and look at what the area really reads.</div>
+      </details>
+      <details>
+        <summary>Is it heavy on resources?</summary>
+        <div class="a">No. Idle, the loop costs about <b>0.2 % of one core</b>: the chat area image is compared from one capture to the next, and text recognition only runs when something changed. A few percent during an active read, on a single core.</div>
+      </details>
+      <details>
+        <summary>Can I run it twice?</summary>
+        <div class="a">The program handles it: the second copy tells you and bows out, rather than reading the same chat twice and drawing two displays. Since nothing appears for the first two or three seconds, one double-click too many is easily done.</div>
+      </details>
+      <details>
+        <summary>Where are my settings?</summary>
+        <div class="a">In an <code>assets</code> folder created <b>next to the executable</b>: settings, cached icons and the <code>flashwatch.log</code> file. The program is portable — move the folder and you keep everything. If the location is read-only, it falls back to <code>%LOCALAPPDATA%\Flashwatch</code>.</div>
+      </details>
+      <details>
+        <summary>Is it just a Flash timer?</summary>
+        <div class="a">No — it is a timer for every summoner spell. Flash is the one everybody counts, so it is the one people ask about, but Teleport, Heal, Ignite, Exhaust, Barrier, Cleanse, Ghost and Smite are tracked exactly the same way, from the same announcement, with the cooldown the game gives each of them. Ultimates too, if you want them.</div>
+      </details>
+      <details>
+        <summary>What about enemy ultimates?</summary>
+        <div class="a">Tracked too, but marked as an estimate: their cooldown depends on rank and ability haste, neither of which is visible on screen. The rank is inferred from the match clock, and the estimate is replaced by the exact value if a line states a remaining time.</div>
+      </details>
+      <details>
+        <summary>Does it work at 1440p, 4K, on two monitors?</summary>
+        <div class="a">Yes. No coordinate is hardcoded: the chat area is recognised by its content, not its position, which covers resolutions, HUD scales and windowed mode. The display goes wherever you want on any monitor.</div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════ CLOSING ════════════════════════════ -->
+<section class="close">
+  <div class="wrap">
+    <div class="team" aria-hidden="true">
+      <div class="mem"><img class="pt" src="img/champion/Yasuo.webp" alt="" loading="lazy"><div class="sps"><div class="sp down" style="--p:.62"><img src="img/spell/SummonerFlash.webp" alt="" loading="lazy"><i></i><b>1:54</b></div></div></div>
+      <div class="mem"><img class="pt" src="img/champion/Lux.webp" alt="" loading="lazy"><div class="sps"><div class="sp ready"><img src="img/spell/SummonerBarrier.webp" alt="" loading="lazy"><i></i><b></b></div></div></div>
+      <div class="mem"><img class="pt" src="img/champion/Zed.webp" alt="" loading="lazy"><div class="sps"><div class="sp down soon short" style="--p:.93"><img src="img/spell/SummonerDot.webp" alt="" loading="lazy"><i></i><b>12</b></div></div></div>
+    </div>
+    <h2 data-i18n="close.h2">One file. Three minutes.</h2>
+    <p class="lede" data-i18n="close.lede">Windows 10 and 11, 64-bit. Free.</p>
+    <div class="cta-row">
+      <a class="btn" data-dl href="#install">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        <span><b data-i18n="dl.windows2">Download for Windows</b><small data-dl-detail>Windows 10/11, free</small></span>
+      </a>
+      <a class="textlink" href="#install" data-i18n="close.back">Read the install steps</a>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <a class="brand" href="#top"><img src="logo-96.png" alt="" width="24" height="24" loading="lazy"><b>Flashwatch</b></a>
+      <span data-i18n="foot.disclaimer">Not affiliated with Riot Games</span>
+      <a class="push" data-dl href="#install" data-i18n="foot.dl">Download</a>
+      <a href="#versions" data-i18n="foot.versions">Versions</a>
+      <a href="#faq" data-i18n="nav.faq">FAQ</a>
+    </div>
+    <!-- Riot's own wording, in full, as its own paragraph. -->
+    <p class="legal" data-i18n="foot.riot">Flashwatch isn't endorsed by Riot Games and doesn't reflect the views or opinions of Riot Games or anyone officially involved in producing or managing Riot Games properties. Riot Games, and all associated properties, are trademarks or registered trademarks of Riot Games, Inc.</p>
+  </div>
+</footer>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════════════
+   0. LANGUAGE. English is the page as written; French is the translation.
+
+   Only the French is stored. The English is read out of the markup at load,
+   so there is no second copy of the page to drift: edit the HTML and the
+   English is already right. A key sits on the element that owns a whole
+   fragment, so a block with inline markup is swapped in one piece. A key
+   missing from FR simply leaves that block in English.
+   ═══════════════════════════════════════════════════════════════════ */
+const FR = {
+  "doc.title": "Flashwatch — timer des sorts d'invocateur LoL pour Windows",
+  "lang.group": "Langue",
+  "nav.label": "Sections",
+  "nav.features": "Fonctions",
+  "nav.how": "Fonctionnement",
+  "nav.fair": "Jeu réglo",
+  "nav.install": "Installation",
+  "nav.faq": "FAQ",
+  "nav.download": "Télécharger",
+
+  "hero.h1": "Sache quand leur Flash revient.",
+  "hero.lede": "Flashwatch lit le chat de la partie et compte chaque sort d'invocateur ennemi pour toi, au bord de ton écran. Gratuit, rien à installer, rien à presser pendant la partie.",
+  "dl.windows": "Télécharger pour Windows",
+  "dl.windows2": "Télécharger pour Windows",
+  "hero.how": "Voir comment ça marche",
+  "fact.1": "Gratuit",
+  "fact.2": "Un fichier, rien à installer",
+  "fact.3": "Rien d'injecté dans le jeu",
+  "hero.scene": "Une partie de League of Legends avec l'affichage équipe de Flashwatch au bord droit : les sorts d'invocateur de chaque ennemi, grisés avec les secondes restantes tant qu'ils rechargent.",
+  "hero.cap": "L'affichage par défaut, simulé. En partie, les lignes du chat viennent de League lui-même ; Flashwatch se contente de les lire.",
+
+  "fair.h2": "Il lit ton écran. Il ne touche jamais au jeu.",
+  "fair.lede": "Flashwatch lit le chat que tu vois déjà, et le flux en lecture seule que le jeu publie lui-même sur ton PC pour les applications compagnons — les mêmes informations que le tableau des scores. Puis il fait le calcul que tu ferais de tête.",
+  "fair.foot": "Flashwatch est un projet indépendant, sans affiliation avec Riot Games ni approbation de leur part. Le code source est public, et chaque version en est construite par un workflow automatisé que tu peux inspecter.",
+  "safe.never": "Jamais",
+  "safe.n1": "Aucune injection dans League of Legends",
+  "safe.n2": "Aucune lecture de la mémoire du jeu",
+  "safe.n3": "Aucun fichier du jeu modifié",
+  "safe.n4": "Aucune action clavier ou souris automatisée",
+  "safe.n5": "Aucune connexion aux serveurs de jeu",
+  "safe.only": "Uniquement",
+  "safe.y1": "Une capture d'écran de la zone du chat",
+  "safe.y2": "De la reconnaissance de texte, en local",
+  "safe.y3": "Des comptes à rebours calculés sur ta machine",
+  "safe.y4": "Une fenêtre transparente par-dessus le jeu",
+  "safe.y5": "Le téléchargement des icônes publiques, une fois",
+  "safe.y6": "Le flux de données local du jeu, en lecture seule : mode, horloge, tableau des scores",
+
+  "feat.h2": "Fait pour être oublié en pleine partie",
+  "feat.lede": "Lance-le avant ta file. Il trouve la partie, trouve le chat, et se fait oublier jusqu'à ce qu'un ennemi brûle un sort.",
+  "feat.disp.h": "Quatre affichages, à un clic",
+  "feat.disp.p": "L'équipe ennemie sur le côté de l'écran par défaut. Tu préfères une barre en haut, des cartes fixes ou des lignes compactes ? Change quand tu veux : chacun garde sa propre place à l'écran.",
+  "feat.disp.tabs": "Affichages",
+  "disp.team": "Équipe",
+  "disp.default": "par défaut",
+  "disp.bar": "Barre",
+  "disp.cards": "Cartes",
+  "disp.list": "Lignes",
+  "feat.exact.h": "Le bon cooldown pour chaque ennemi",
+  "feat.exact.p": "Il lit les bottes, les runes et le niveau de chaque ennemi dans le flux du jeu lui-même. Un Saut éclair fait 5:00, un autre 4:14.",
+  "exact.1": "Sans accélération",
+  "exact.2": "Perspicacité cosmique",
+  "exact.3": "Perspicacité + bottes ioniennes",
+  "feat.modes.h": "Endormi en ARAM et en Arène",
+  "feat.modes.p": "La Faille de l'invocateur et l'outil d'entraînement par défaut. Dans un mode que tu as désactivé, il ne capture rien du tout.",
+  "mode.sr": "Faille de l'invocateur",
+  "mode.pt": "Outil d'entraînement",
+  "mode.arena": "Arène",
+  "feat.way.h": "Jamais dans tes pattes",
+  "feat.way.p": "Verrouillé, il laisse passer tous les clics et ne peut pas te voler le focus en plein combat. Il s'efface quand tu fais alt-tab, et n'existe pas hors partie.",
+  "way.1": "Clics traversants",
+  "way.2": "Caché en alt-tab",
+  "way.3": "Absent hors partie",
+  "feat.sound.h": "Entends-le revenir",
+  "feat.sound.p": "Un son quand un sort revient, et une alerte quelques secondes avant, si tu veux.",
+  "sound.line": "Saut éclair est de retour",
+  "feat.light.h": "Léger pour ton PC",
+  "feat.light.p": "La reconnaissance de texte ne tourne que quand le chat change. Au repos, environ 0,2 % d'un cœur.",
+  "light.core": "d'un cœur du processeur",
+
+  "how.h2": "D'une ligne de chat à un timer",
+  "how.lede": "Rien n'est deviné. Chaque timer part d'une phrase que le jeu écrit lui-même, et qu'il n'écrit que pour l'équipe adverse.",
+  "how.1.h": "Le jeu l'annonce",
+  "how.1.p": "Quand un ennemi utilise un sort d'invocateur, League l'écrit dans ton chat. Il n'écrit jamais cette ligne pour ta propre équipe.",
+  "how.chat": "<span class=\"ts\">(14:04)</span> <span class=\"en\">Ahri</span> a utilisé <span class=\"sp-name\">Saut éclair</span>",
+  "how.chat2": "<span class=\"ts\">(14:04)</span> <span class=\"en\">Ahri</span> a utilisé <span class=\"sp-name\">Saut éclair</span>",
+  "how.2.h": "Flashwatch la lit",
+  "how.2.p": "Une capture de la zone du chat seulement, cinq fois par seconde, lue sur ton PC. Le flux local du jeu ajoute les bottes et les runes de cet ennemi.",
+  "how.tag1": "Lu sur ton PC",
+  "how.tag2": "Perspicacité cosmique : 4:14",
+  "how.3.h": "Le timer tourne",
+  "how.3.p": "Le sort se grise au bord de ton écran et décompte, puis s'entoure de vert quand il revient.",
+  "cd.h": "Tous les cooldowns qu'il connaît",
+  "cd.group": "Accélération des sorts d'invocateur",
+  "cd.ci": "Perspicacité cosmique",
+  "cd.boots": "Bottes ioniennes",
+  "sp.flash": "Saut éclair",
+  "sp.tp": "Téléportation",
+  "sp.ghost": "Fantôme",
+  "sp.heal": "Soins",
+  "sp.exhaust": "Fatigue",
+  "sp.cleanse": "Purge",
+  "sp.ignite": "Embrasement",
+  "sp.barrier": "Barrière",
+  "sp.smite": "Châtiment",
+  "cd.note": "Tirés des données de Riot pour le patch en cours, avec l'accélération propre à chaque ennemi lue dans le jeu. La Téléportation devient Téléportation déchaînée à 10:00 et suit alors le niveau du lanceur, de 5:30 à 4:00.",
+  "note.1.h": "Un ping compte aussi",
+  "note.1.p": "Un sort nommé sans être annoncé comme lancé démarre quand même un timer, avec un ? à côté. Le doute coûte un point d'interrogation, jamais un mauvais temps.",
+  "note.2.h": "Daté par l'horloge de la partie",
+  "note.2.p": "Les annonces sont datées par le chrono du match : une ligne lue deux secondes trop tard ne coûte rien.",
+  "note.3.h": "Un timer lancé ne bouge plus",
+  "note.3.p": "La même ligne relue, ou une ligne révélée en remontant le chat, ne peut pas décaler un décompte déjà lancé.",
+  "note.4.h": "Teste-le sans partie",
+  "note.4.p": "Le bouton Test lit une vraie image de partie fournie avec le programme, de la recherche du chat jusqu'aux timers.",
+
+  "install.h2": "Installé en trois minutes",
+  "install.lede": "Un seul fichier, pas d'installeur, aucun droit administrateur. Windows 10 ou 11, 64 bits.",
+  "install.s1": "<h3>Télécharge le fichier</h3><p>Un seul <code>.exe</code> — pas de Python, pas d'installeur. Mets-le dans son propre dossier, par exemple <code>Documents\\Flashwatch</code> : il garde ses réglages dans un dossier <code>assets</code> à côté de lui.</p>",
+  "install.s2": "<h3>Passe l'avertissement Windows</h3><p>Double-clic. Windows affiche « Windows a protégé votre PC » parce que le programme n'est pas signé. Clique <kbd>Informations complémentaires</kbd>, puis <kbd>Exécuter quand même</kbd>.</p>",
+  "install.s3": "<h3>Cherche l'icône dans la barre des tâches</h3><p>Aucune fenêtre ne s'ouvre : Flashwatch vit dans la zone de notification, en bas à droite, parfois sous la flèche <kbd>^</kbd>. Double-clic dessus pour les réglages.</p>",
+  "before.h": "Avant ta première partie",
+  "before.p": "Le premier lancement te guide pour les deux, puis prouve que tout marche sur une vraie image de partie.",
+  "before.must": "Obligatoire",
+  "before.must2": "Obligatoire",
+  "before.1.h": "La langue de ton client",
+  "before.1.p": "Flashwatch cherche les phrases du chat dans une seule langue. Si ton League est en anglais, choisis English dans Réglages → Langue du client.",
+  "before.2.h": "Fenêtré sans bordure",
+  "before.2.p": "Dans les options vidéo de League, choisis Sans bordure. En plein écran exclusif, Windows n'autorise aucun overlay par-dessus le jeu.",
+  "dl.exe": "Télécharger Flashwatch.exe",
+  "install.net": "Internet est nécessaire au premier lancement, pour les icônes des champions et des sorts (environ 9 Mo). Ensuite il fonctionne hors ligne, et propose lui-même ses mises à jour.",
+  "latest.title": "Nouveautés",
+  "ver.h": "Toutes les versions, avec leurs notes",
+  "ver.loading": "Chargement des versions…",
+  "ver.current": "actuelle",
+  "ver.get": "Télécharger",
+  "ver.see": "Voir",
+  "ver.none": "aucune version publiée",
+  "ver.fail": "Liste indisponible",
+  "ver.fail2": "Toutes les versions restent sur",
+  "ver.failLink": "la page des releases",
+  "dl.free": "Windows 10/11, gratuit",
+
+  "faq.h2": "Questions fréquentes",
+  "faq.body":
+    "<details open><summary>Windows dit que le fichier est dangereux, c'est normal ?</summary>" +
+    "<div class=\"a\">Oui. Un exécutable sans certificat de signature déclenche SmartScreen (« Windows a protégé votre PC ») et parfois un avertissement du navigateur au téléchargement. Certains antivirus signalent aussi par principe les programmes empaquetés de cette façon : si le tien supprime le fichier, il faut l'autoriser explicitement. Signer le programme coûterait un certificat payant.</div></details>" +
+    "<details><summary>Rien ne s'affiche pendant ma partie.</summary>" +
+    "<div class=\"a\">Dans l'ordre : League est-il en <b>fenêtré sans bordure</b> ? La <b>langue</b> du programme correspond-elle à celle de ton client ? Un ennemi a-t-il utilisé un sort d'invocateur depuis le début de la partie — sans annonce, l'affichage reste volontairement discret. Si tout est bon, appuie sur <b>Test</b> sur la page d'accueil : il lit une vraie image de partie fournie avec le programme, donc un test réussi signifie que tout fonctionne sauf la capture de ton propre écran. S'il réussit et que ta partie n'affiche toujours rien, ouvre <b>Dépannage → Cadrer le chat</b> et regarde ce que la zone lit réellement.</div></details>" +
+    "<details><summary>Ça consomme beaucoup ?</summary>" +
+    "<div class=\"a\">Non. Au repos la boucle coûte environ <b>0,2 % d'un cœur</b> : l'image de la zone du chat est comparée d'une capture à l'autre et la reconnaissance de texte ne tourne que si quelque chose a changé. Quelques pourcents pendant une lecture active, sur un seul cœur.</div></details>" +
+    "<details><summary>Est-ce que je peux le lancer deux fois ?</summary>" +
+    "<div class=\"a\">Le programme s'en charge : la seconde copie te le dit et se retire, plutôt que de lire le même chat en double et de dessiner deux affichages. Comme rien ne s'affiche pendant les deux ou trois premières secondes, un double-clic de trop est vite arrivé.</div></details>" +
+    "<details><summary>Où sont mes réglages ?</summary>" +
+    "<div class=\"a\">Dans un dossier <code>assets</code> créé <b>à côté de l'exécutable</b> : réglages, icônes en cache et journal <code>flashwatch.log</code>. Le programme est portable — déplace le dossier, tu gardes tout. Si l'emplacement est en lecture seule, il se rabat sur <code>%LOCALAPPDATA%\\Flashwatch</code>.</div></details>" +
+    "<details><summary>C'est juste un timer de Flash ?</summary>" +
+    "<div class=\"a\">Non — c'est un timer pour tous les sorts d'invocateur. Le Saut éclair est celui que tout le monde compte, donc celui dont on parle, mais Téléportation, Soins, Embrasement, Fatigue, Barrière, Purge, Fantôme et Châtiment sont suivis exactement pareil, à partir de la même annonce, avec le cooldown que le jeu donne à chacun. Les ultimes aussi, si tu veux.</div></details>" +
+    "<details><summary>Et les ultimes ennemis ?</summary>" +
+    "<div class=\"a\">Suivis aussi, mais marqués comme une estimation : leur cooldown dépend du rang et de l'accélération de compétences, invisibles à l'écran. Le rang est déduit de l'horloge de la partie, et l'estimation est remplacée par la valeur exacte si une ligne donne un temps restant.</div></details>" +
+    "<details><summary>Ça marche en 1440p, en 4K, sur deux écrans ?</summary>" +
+    "<div class=\"a\">Oui. Aucune coordonnée n'est codée en dur : la zone du chat est reconnue à son contenu, pas à sa position, ce qui couvre les résolutions, les échelles d'interface et le mode fenêtré. L'affichage se place où tu veux sur n'importe quel écran.</div></details>",
+
+  "close.h2": "Un fichier. Trois minutes.",
+  "close.lede": "Windows 10 et 11, 64 bits. Gratuit.",
+  "close.back": "Relire l'installation",
+  "foot.disclaimer": "Non affilié à Riot Games",
+  "foot.dl": "Téléchargement",
+  "foot.versions": "Versions",
+  "foot.riot": "Flashwatch n'est pas approuvé par Riot Games et ne reflète " +
+    "ni les opinions ni les positions de Riot Games ou de quiconque " +
+    "participe officiellement à la production ou à la gestion des propriétés " +
+    "de Riot Games. Riot Games et toutes les propriétés associées sont des " +
+    "marques commerciales ou des marques déposées de Riot Games, Inc.",
+};
+
+// English, lifted out of the markup that is already on the page.
+const EN = { "doc.title": document.title };
+for (const el of document.querySelectorAll("[data-i18n]")) {
+  if (!(el.dataset.i18n in EN)) EN[el.dataset.i18n] = el.innerHTML;
+}
+for (const el of document.querySelectorAll("[data-i18n-label]")) {
+  EN[el.dataset.i18nLabel] = el.getAttribute("aria-label") || "";
+}
+// Strings that only ever exist in script-built content.
+Object.assign(EN, {
+  "ver.current": "current", "ver.get": "Download", "ver.see": "View",
+  "ver.none": "no version published yet",
+  "ver.fail": "List unavailable",
+  "ver.fail2": "Every version is still on",
+  "ver.failLink": "the releases page",
+  "dl.free": "Windows 10/11, free",
+});
+
+let LANG = "en";
+const t = (key) => (LANG === "fr" && FR[key] != null) ? FR[key] : (EN[key] ?? key);
+
+// Spell and chat words used by the live demo, per language.
+const WORDS = {
+  en: { used: "used", team: "[Team] Lux:", call: "drake in 30",
+        Flash: "Flash", Teleport: "Teleport", Smite: "Smite", Ignite: "Ignite",
+        Heal: "Heal", Exhaust: "Exhaust", empty: "Nothing on cooldown" },
+  fr: { used: "a utilisé", team: "[Équipe] Lux :", call: "drake dans 30",
+        Flash: "Saut éclair", Teleport: "Téléportation", Smite: "Châtiment",
+        Ignite: "Embrasement", Heal: "Soins", Exhaust: "Fatigue",
+        empty: "Aucun sort en recharge" },
+};
+const w = (key) => WORDS[LANG][key] ?? key;
+
+function applyLang(lang) {
+  LANG = lang === "fr" ? "fr" : "en";
+  document.documentElement.lang = LANG;
+  document.title = t("doc.title");
+  for (const el of document.querySelectorAll("[data-i18n]")) {
+    el.innerHTML = t(el.dataset.i18n);
+  }
+  for (const el of document.querySelectorAll("[data-i18n-label]")) {
+    el.setAttribute("aria-label", t(el.dataset.i18nLabel));
+  }
+  for (const button of document.querySelectorAll(".langsw button")) {
+    button.setAttribute("aria-pressed", String(button.dataset.lang === LANG));
+  }
+  try { localStorage.setItem("fw-lang", LANG); } catch (_) { /* private mode */ }
+  // Everything below bakes words in at render time, so it is drawn again.
+  renderReleases();
+  if (window.Demo) Demo.relabel();
+}
+for (const button of document.querySelectorAll(".langsw button")) {
+  button.addEventListener("click", () => applyLang(button.dataset.lang));
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   1. THE DOWNLOAD LINK. "releases/latest/download" always points at the
+   newest published release: publish one and the page needs no change.
+   ═══════════════════════════════════════════════════════════════════ */
+const GITHUB_USER = "abenfraj";
+const GITHUB_REPO = "flashwatch";
+const FILE_NAME  = "Flashwatch.exe";
+// The same file under a second name, which only this page links to. Every in-app
+// updater ever shipped fetches FILE_NAME by name, so GitHub's two counts tell new
+// players apart from updates (docs/download-tracking.md). Releases from before
+// it lack it: renderReleases switches the buttons over once the latest has it.
+const SITE_FILE  = "Flashwatch-win64.exe";
+
+const RELEASES = `https://github.com/${GITHUB_USER}/${GITHUB_REPO}/releases`;
+const DOWNLOAD = `${RELEASES}/latest/download/${FILE_NAME}`;
+for (const a of document.querySelectorAll("[data-dl]")) {
+  a.href = DOWNLOAD;
+  a.setAttribute("rel", "noopener");
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   1b. THE VERSION LIST, read from GitHub at load time. The page holds no
+   version number of its own. Everything from the API is treated as text and
+   escaped; the notes are written by tools/release_meta.py, so a handful of
+   Markdown constructs is all that has to be understood.
+   ═══════════════════════════════════════════════════════════════════ */
+const escapeHtml = (s) => String(s)
+  .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+
+function markdownLite(text) {
+  const blocks = [];
+  let list = null;
+  const inline = (s) => escapeHtml(s)
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\*\*([^*]+)\*\*/g, "<em>$1</em>")
+    .replace(/\*([^*]+)\*/g, "<em>$1</em>");
+  for (const raw of String(text || "").replace(/\r/g, "").split("\n")) {
+    const line = raw.trim();
+    if (line.startsWith("- ") || line.startsWith("* ")) {
+      (list ??= []).push(`<li>${inline(line.slice(2))}</li>`);
+      continue;
+    }
+    if (list) { blocks.push(`<ul>${list.join("")}</ul>`); list = null; }
+    if (!line || line === "---") continue;
+    if (line.startsWith("#")) blocks.push(`<h4>${inline(line.replace(/^#+\s*/, ""))}</h4>`);
+    else blocks.push(`<p>${inline(line)}</p>`);
+  }
+  if (list) blocks.push(`<ul>${list.join("")}</ul>`);
+  return blocks.join("");
+}
+
+const localDate = (iso) => new Date(iso).toLocaleDateString(
+  LANG === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "long", year: "numeric" });
+const megabytes = (bytes) => `${Math.round(bytes / 1048576)} ${LANG === "fr" ? "Mo" : "MB"}`;
+
+function assetOf(release) {
+  const assets = release.assets || [];
+  return assets.find(a => a.name === SITE_FILE)
+      || assets.find(a => a.name === FILE_NAME)
+      || assets.find(a => a.name.toLowerCase().endsWith(".exe"));
+}
+
+let LOADED = null;
+
+function renderReleases() {
+  if (!LOADED || !LOADED.length) {
+    for (const el of document.querySelectorAll("[data-dl-detail]")) el.textContent = t("dl.free");
+    return;
+  }
+  const latest = LOADED[0];
+  const asset = assetOf(latest);
+  const size = asset ? megabytes(asset.size) : "";
+  document.getElementById("latest-tag").textContent = latest.tag_name;
+  document.getElementById("latest-meta").textContent =
+    [localDate(latest.published_at), size].filter(Boolean).join(", ");
+  document.getElementById("latest-notes").innerHTML = markdownLite(latest.body);
+  document.getElementById("latest").hidden = false;
+  if (asset) for (const a of document.querySelectorAll("[data-dl]")) a.href = asset.browser_download_url;
+  // The buttons say which version they fetch, and its real size.
+  for (const el of document.querySelectorAll("[data-dl-detail]")) {
+    el.textContent = [latest.tag_name, size, "Windows 10/11"].filter(Boolean).join(", ");
+  }
+
+  const host = document.getElementById("versions-list");
+  host.innerHTML = "";
+  LOADED.forEach((release, index) => {
+    const a = assetOf(release);
+    const item = document.createElement("details");
+    const badge = index === 0 ? `<span class="v-latest">${escapeHtml(t("ver.current"))}</span>` : "";
+    const get = a
+      ? `<a class="v-get" href="${escapeHtml(a.browser_download_url)}" rel="noopener">${escapeHtml(t("ver.get"))}</a>`
+      : `<a class="v-get" href="${escapeHtml(release.html_url)}" rel="noopener">${escapeHtml(t("ver.see"))}</a>`;
+    item.innerHTML =
+      `<summary><span class="v-tag">${escapeHtml(release.tag_name)}</span>${badge}` +
+      `<span class="v-when">${escapeHtml(localDate(release.published_at))}</span>` +
+      (a ? `<span class="v-size">${megabytes(a.size)}</span>` : "") + get + `</summary>` +
+      `<div class="notes-body">${markdownLite(release.body)}</div>`;
+    host.appendChild(item);
+  });
+}
+
+async function loadReleases() {
+  try {
+    const response = await fetch(
+      `https://api.github.com/repos/${GITHUB_USER}/${GITHUB_REPO}/releases?per_page=30`,
+      { headers: { Accept: "application/vnd.github+json" } });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const releases = (await response.json())
+      .filter(r => !r.draft)
+      .sort((a, b) => new Date(b.published_at) - new Date(a.published_at));
+    if (!releases.length) throw new Error(t("ver.none"));
+    LOADED = releases;
+    renderReleases();
+  } catch (error) {
+    // Offline, rate-limited, or nothing published: the static link still works.
+    const status = document.getElementById("versions-status");
+    if (status) {
+      status.innerHTML = `${escapeHtml(t("ver.fail"))} (${escapeHtml(error.message)}). ` +
+        `${escapeHtml(t("ver.fail2"))} <a class="textlink" href="${RELEASES}" rel="noopener">` +
+        `${escapeHtml(t("ver.failLink"))}</a>.`;
+    }
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   1c. COUNTING. One anonymous beacon per page view and per download click, to
+   /api/e (netlify/functions/event.mjs): the campaign tag the link carried
+   (?src=tiktok, ?cmp=video-12), the host of the site that sent the visitor --
+   never the address itself -- and for a download, which file. No cookie, no
+   identifier, nothing kept in the browser; the server adds the country and the
+   kind of device and stores neither the IP nor the user agent.
+
+   It must never cost a download: fire and forget, and the links still go
+   straight to GitHub whatever happens here. Only on the real site, so a local
+   copy or a preview counts nothing. tools/download_stats.py reads the result.
+   ═══════════════════════════════════════════════════════════════════ */
+const COUNTED_HOSTS = ["flashwatch.app", "www.flashwatch.app"];
+const VISIT = (() => {
+  const query = new URLSearchParams(location.search);
+  const first = (...names) => names.map(n => query.get(n)).find(Boolean) || "";
+  let from = "";
+  try { from = new URL(document.referrer).hostname; } catch (_) { /* none */ }
+  return {
+    src: first("src", "ref", "utm_source", "via"),
+    cmp: first("cmp", "utm_campaign", "utm_content"),
+    from: from === location.hostname ? "" : from,
+  };
+})();
+
+function count(kind, detail = "") {
+  if (!COUNTED_HOSTS.includes(location.hostname)) return;
+  const body = new URLSearchParams({ k: kind, ...VISIT, d: detail });
+  try {
+    if (!(navigator.sendBeacon && navigator.sendBeacon("/api/e", body))) {
+      fetch("/api/e", { method: "POST", body, keepalive: true }).catch(() => {});
+    }
+  } catch (_) { /* counting is never in the way */ }
+}
+
+count("visit");
+let downloadCounted = false;
+document.addEventListener("click", (event) => {
+  const link = event.target.closest && event.target.closest("a[href]");
+  // Once per page load, and only links to a file: "View" opens a release page.
+  const file = link && /\/releases\/(?:latest\/download|download\/([^/]+))\/([^/?#]+\.exe)$/i
+    .exec(link.href);
+  if (!file || downloadCounted) return;
+  downloadCounted = true;
+  count("download", `${file[2]}@${file[1] || "latest"}`);
+});
+
+/* ═══════════════════════════════════════════════════════════════════════
+   2. THE LIVE DEMO.
+
+   One simulated game feeds every miniature on the page: the scene at the top
+   and the display switcher. The script is a thirty-second loop at real
+   speed -- the countdowns tick once a second, as they do over the game -- in
+   which three enemies burn a spell (each with its chat line) and two spells
+   come back (each with its green ring). Then it starts over.
+
+   The icons are the site's own files in img/, never another server's: the
+   page cannot promise somebody else's CDN, and the first screen must not
+   depend on it.
+   ═══════════════════════════════════════════════════════════════════ */
+const IMG = {
+  champ: (id) => `img/champion/${id}.webp`,
+  spell: (id) => `img/spell/${id}.webp`,
+};
+
+window.Demo = (() => {
+  const START = 842;          // the game clock at the start of the loop: 14:02
+  const LOOP = 30;            // seconds
+  const LINGER = 5;           // how long a spell that is back keeps its ring
+  const ROSTER = [
+    { champ: "Darius", spells: [["SummonerFlash", "Flash", 300], ["SummonerTeleport", "Teleport", 300]] },
+    { champ: "Viego",  spells: [["SummonerFlash", "Flash", 300], ["SummonerSmite", "Smite", 90]] },
+    // Ahri runs Cosmic Insight: 300 x 100 / 118.
+    { champ: "Ahri",   spells: [["SummonerFlash", "Flash", 254], ["SummonerDot", "Ignite", 180]] },
+    { champ: "Jinx",   spells: [["SummonerFlash", "Flash", 300], ["SummonerHeal", "Heal", 240]] },
+    { champ: "Thresh", spells: [["SummonerFlash", "Flash", 300], ["SummonerExhaust", "Exhaust", 240]] },
+  ];
+  // [member, spell, seconds left at the start of the loop, full cooldown]
+  const OPENING = [[0, 0, 192, 300], [1, 1, 19, 90], [3, 0, 7, 300], [4, 1, 107, 240]];
+  // What the enemy does during the loop, at loop time `at`.
+  const EVENTS = [{ at: 2.5, m: 2, k: 0 }, { at: 10, m: 4, k: 0 }, { at: 22, m: 3, k: 1 }];
+
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let timers = [];            // {m, k, dur, end} in loop time
+  let chat = [];              // {clock, m, k} or {clock, ally:true}
+  let fired = 0;
+  let origin = performance.now();
+  let frozenAt = null;        // loop time to hold when motion is reduced
+
+  const clockText = (sec) => {
+    const s = Math.floor(sec);
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  };
+  // The overlay's format_short: 4:23 down to a minute, then bare seconds.
+  const short = (sec) => {
+    if (sec <= 0) return "";
+    const total = Math.floor(sec + 0.999);
+    return total < 60 ? String(total) : `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+  };
+  const long = (sec) => {
+    const total = Math.max(0, Math.floor(sec + 0.999));
+    return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
+  };
+
+  function reset() {
+    timers = OPENING.map(([m, k, left, dur]) => ({ m, k, dur, end: left }));
+    chat = [
+      { clock: START - (300 - 192), m: 0, k: 0 },
+      { clock: START - (90 - 19), m: 1, k: 1 },
+      { clock: START - 4, ally: true },
+    ];
+    fired = 0;
+  }
+
+  const now = () => frozenAt ?? (performance.now() - origin) / 1000;
+
+  function timerOf(m, k) {
+    let found = null;
+    for (const tm of timers) if (tm.m === m && tm.k === k) found = tm;
+    return found;
+  }
+
+  // ── the scene ────────────────────────────────────────────────────────
+  const team = document.getElementById("hero-team");
+  const chatBox = document.getElementById("hero-chat");
+  const clock = document.getElementById("scene-clock");
+  const cells = team ? [...team.querySelectorAll(".mem")].map(mem => ({
+    mem, sps: [...mem.querySelectorAll(".sp")],
+  })) : [];
+
+  function paintSpell(el, tm, at) {
+    const left = tm ? tm.end - at : -Infinity;
+    const down = left > 0;
+    const ready = !down && left > -LINGER;
+    el.classList.toggle("down", down);
+    el.classList.toggle("ready", ready);
+    if (down) {
+      const text = short(left);
+      el.style.setProperty("--p", Math.max(0, Math.min(1, 1 - left / tm.dur)).toFixed(4));
+      el.classList.toggle("soon", left <= 15);
+      el.classList.toggle("short", text.length <= 2);
+      const b = el.querySelector("b");
+      if (b.textContent !== text) b.textContent = text;
+    } else {
+      el.classList.remove("soon", "short");
+    }
+    return down || ready;
+  }
+
+  function chatLine(entry, fresh) {
+    const p = document.createElement("p");
+    if (fresh) p.className = "fresh";
+    const ts = `<span class="ts">(${clockText(entry.clock)})</span> `;
+    if (entry.ally) {
+      p.innerHTML = `${ts}<span class="ally">${escapeHtml(w("team"))}</span> ${escapeHtml(w("call"))}`;
+    } else {
+      const member = ROSTER[entry.m];
+      p.innerHTML = `${ts}<span class="en">${member.champ}</span> ${escapeHtml(w("used"))} ` +
+        `<span class="sp-name">${escapeHtml(w(member.spells[entry.k][1]))}</span>`;
+    }
+    return p;
+  }
+
+  function paintChat(freshLast) {
+    if (!chatBox) return;
+    chatBox.innerHTML = "";
+    const shown = chat.slice(-4);
+    shown.forEach((entry, i) => {
+      const p = chatLine(entry, freshLast && i === shown.length - 1);
+      if (i < shown.length - 2) p.classList.add("old");
+      chatBox.appendChild(p);
+    });
+  }
+
+  function paintScene(at) {
+    if (clock) clock.textContent = clockText(START + at);
+    cells.forEach((cell, m) => {
+      let busy = false;
+      cell.sps.forEach((el, k) => { busy = paintSpell(el, timerOf(m, k), at) || busy; });
+      cell.mem.classList.toggle("rest", !busy);
+    });
+  }
+
+  // ── the display switcher ────────────────────────────────────────────
+  const stage = document.getElementById("stage");
+  let layout = "team";
+  let stageKey = "";
+
+  function rung(left, progress) {
+    if (left <= 0) return "ready";
+    if (left <= 20 || progress >= 0.85) return "near";
+    if (left <= 60 || progress >= 0.60) return "mid";
+    return "far";
+  }
+  const RUNG_COLOUR = { far: "var(--far)", mid: "var(--mid)", near: "var(--near)", ready: "var(--ready)" };
+
+  // The timers a non-team display draws: down, or back within the linger.
+  function live(at) {
+    const out = [];
+    timers.forEach(tm => {
+      const latest = timerOf(tm.m, tm.k);
+      if (latest !== tm) return;
+      const left = tm.end - at;
+      if (left > -LINGER) out.push({ tm, left, progress: Math.max(0, Math.min(1, 1 - left / tm.dur)) });
+    });
+    return out;
+  }
+
+  const tok = (tm) =>
+    `<div class="tok"><img class="f" src="${IMG.champ(ROSTER[tm.m].champ)}" alt="">` +
+    `<img class="s" src="${IMG.spell(ROSTER[tm.m].spells[tm.k][0])}" alt=""></div>`;
+
+  function buildStage(at) {
+    if (!stage) return;
+    const items = live(at);
+    // Rebuilt only when what is drawn changes; otherwise only numbers move.
+    const key = layout + "|" + LANG + "|" + items.map(i => `${i.tm.m}.${i.tm.k}.${i.tm.end}`).join(",");
+    if (key !== stageKey) {
+      stageKey = key;
+      if (layout === "team") {
+        stage.innerHTML = `<div class="team">${ROSTER.map(member =>
+          `<div class="mem"><img class="pt" src="${IMG.champ(member.champ)}" alt="">` +
+          `<div class="sps">${member.spells.map(s =>
+            `<div class="sp"><img src="${IMG.spell(s[0])}" alt=""><i></i><b></b></div>`).join("")}</div></div>`
+        ).join("")}</div>`;
+      } else if (!items.length) {
+        stage.innerHTML = `<p class="stage-empty">${escapeHtml(w("empty"))}</p>`;
+      } else if (layout === "bar") {
+        stage.innerHTML = `<div class="trk"><div class="trk-in">${items.map((_, i) =>
+          `<div class="mk" data-i="${i}">${tok(items[i].tm)}<span class="lt"></span></div>`).join("")}</div></div>`;
+      } else if (layout === "cards") {
+        stage.innerHTML = `<div class="cds">${items.map((_, i) =>
+          `<div class="cdc" data-i="${i}"><div class="ring">${tok(items[i].tm)}</div><span class="lt"></span></div>`).join("")}</div>`;
+      } else {
+        stage.innerHTML = `<div class="rws">${items.map((it, i) =>
+          `<div class="rw" data-i="${i}"><img class="f" src="${IMG.champ(ROSTER[it.tm.m].champ)}" alt="">` +
+          `<img class="s" src="${IMG.spell(ROSTER[it.tm.m].spells[it.tm.k][0])}" alt="">` +
+          `<span>${ROSTER[it.tm.m].champ}</span><span class="lt"></span><span class="g"><i></i></span></div>`).join("")}</div>`;
+      }
+    }
+    if (layout === "team") {
+      stage.querySelectorAll(".mem").forEach((mem, m) => {
+        let busy = false;
+        mem.querySelectorAll(".sp").forEach((el, k) => { busy = paintSpell(el, timerOf(m, k), at) || busy; });
+        mem.classList.toggle("rest", !busy);
+      });
+      return;
+    }
+    stage.querySelectorAll("[data-i]").forEach(el => {
+      const it = items[+el.dataset.i];
+      if (!it) return;
+      const left = it.tm.end - at;
+      const progress = Math.max(0, Math.min(1, 1 - left / it.tm.dur));
+      const r = rung(left, progress);
+      const label = el.querySelector(".lt");
+      label.className = `lt is-${r}`;
+      label.textContent = left > 0 ? long(left) : "READY";
+      el.style.setProperty("--p", progress.toFixed(4));
+      el.style.setProperty("--c", RUNG_COLOUR[r]);
+      if (el.classList.contains("mk")) el.style.left = `${(progress * 100).toFixed(2)}%`;
+    });
+  }
+
+  document.querySelectorAll(".tabs button").forEach(button => {
+    button.addEventListener("click", () => {
+      layout = button.dataset.show;
+      document.querySelectorAll(".tabs button").forEach(b =>
+        b.setAttribute("aria-selected", String(b === button)));
+      buildStage(now());
+    });
+  });
+
+  // ── the clock ───────────────────────────────────────────────────────
+  function step() {
+    let at = now();
+    if (at >= LOOP && frozenAt == null) {
+      origin = performance.now();
+      at = 0;
+      reset();
+      if (team) {
+        team.classList.add("resetting");
+        setTimeout(() => team.classList.remove("resetting"), 350);
+      }
+      paintChat(false);
+    }
+    let fresh = false;
+    while (fired < EVENTS.length && EVENTS[fired].at <= at) {
+      const e = EVENTS[fired++];
+      const dur = ROSTER[e.m].spells[e.k][2];
+      timers.push({ m: e.m, k: e.k, dur, end: e.at + dur });
+      chat.push({ clock: START + e.at, m: e.m, k: e.k });
+      fresh = true;
+    }
+    if (fresh) paintChat(true);
+    paintScene(at);
+    buildStage(at);
+  }
+
+  reset();
+  paintChat(false);
+  if (reduced) {
+    // Hold one telling moment instead of moving: Ahri has just used Flash.
+    frozenAt = 4;
+    step();
+  } else {
+    step();
+    let visible = true;
+    const watched = [document.getElementById("scene"), stage].filter(Boolean);
+    const seen = new Set();
+    const io = new IntersectionObserver(entries => {
+      for (const e of entries) e.isIntersecting ? seen.add(e.target) : seen.delete(e.target);
+      visible = seen.size > 0;
+    });
+    watched.forEach(el => io.observe(el));
+    setInterval(() => { if (visible && !document.hidden) step(); }, 100);
+  }
+
+  return {
+    relabel() { stageKey = ""; paintChat(false); step(); },
+  };
+})();
+
+/* ══ 3. Small widgets ═════════════════════════════════════════════════ */
+// Haste: League's formula since 2020, cooldown x 100 / (100 + haste).
+(function haste() {
+  const buttons = [...document.querySelectorAll(".haste button")];
+  const fmt = (sec) => {
+    const s = Math.round(sec);
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  };
+  function update() {
+    const total = buttons.reduce((sum, b) =>
+      sum + (b.getAttribute("aria-pressed") === "true" ? +b.dataset.haste : 0), 0);
+    for (const em of document.querySelectorAll(".spell em")) {
+      em.textContent = fmt(+em.dataset.base * 100 / (100 + total));
+      em.classList.toggle("hasted", total > 0);
+    }
+  }
+  for (const b of buttons) {
+    b.addEventListener("click", () => {
+      b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
+      update();
+    });
+  }
+})();
+
+for (const sw of document.querySelectorAll(".mode")) {
+  sw.addEventListener("click", () =>
+    sw.setAttribute("aria-checked", String(sw.getAttribute("aria-checked") !== "true")));
+}
+
+// English by default; ?lang=fr in a shared link wins, then a previous choice
+// on this browser.
+let saved = new URLSearchParams(location.search).get("lang");
+if (!saved) {
+  try { saved = localStorage.getItem("fw-lang"); } catch (_) { /* private mode */ }
+}
+applyLang(saved === "fr" ? "fr" : "en");
+loadReleases();
+</script>
+</body>
+</html>
