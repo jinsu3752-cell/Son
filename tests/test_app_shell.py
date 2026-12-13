@@ -114,14 +114,20 @@ for action in (menu.actions() if menu else []):
 check("no tray entry was garbage-collected", not dead)
 check("tray menu still populated after GC", len(labels) >= 8, f"{len(labels)} entries")
 
-def has(fragment):
-    return any(fragment.lower() in label.lower() for label in labels)
+def has(fragment, korean=""):
+    """영문 조각이나 한국어 조각이 메뉴 항목에 있으면 참.
 
-check("tray offers a way to quit the process", has("quit"), str(labels))
-check("tray offers the settings window", has("settings"))
-check("tray offers chat re-detection", has("detect the chat"))
-check("tray offers a timer reset", has("reset the timers"))
-check("tray offers overlay visibility", has("overlay"))
+    한국어판은 트레이 메뉴가 한국어로 나오므로 영문만 찾으면 이 검사가
+    늘 실패한다(빌드 로그에서 실제로 그랬다). 둘 다 받아 둔다.
+    """
+    return any(fragment.lower() in label.lower() or (korean and korean in label)
+               for label in labels)
+
+check("tray offers a way to quit the process", has("quit", "종료"), str(labels))
+check("tray offers the settings window", has("settings", "설정"))
+check("tray offers chat re-detection", has("detect the chat", "채팅 영역"))
+check("tray offers a timer reset", has("reset the timers", "타이머 초기화"))
+check("tray offers overlay visibility", has("overlay", "오버레이"))
 check("tray icon is visible", application.tray.isVisible())
 
 # ------------------------------------------------- what a launch looks like

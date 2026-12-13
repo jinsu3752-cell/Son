@@ -88,6 +88,13 @@ def install() -> None:
     run([sys.executable, "-m", "pip", "install", "pyinstaller"])
 
 
+# 이 판에 없는 기능을 검사하는 스위트는 건너뜁니다.
+#   test_ocr_performance.py  -- 개발 PC의 밀리초 예산; 공유 러너에서 무의미
+#   test_download_tracking.py -- 원본의 다운로드 집계(Flashwatch-win64.exe 두 벌,
+#                              download-stats.yml)를 검사하는데, 이 판에서는 뺐습니다
+SKIP_SUITES = {"test_ocr_performance.py", "test_download_tracking.py"}
+
+
 def tests() -> None:
     """참고용 테스트. 실패해도 릴리스를 막지 않는다.
 
@@ -101,8 +108,8 @@ def tests() -> None:
     failed: list[str] = []
     passed = 0
     for test in sorted((ROOT / "tests").glob("test_*.py")):
-        if test.name == "test_ocr_performance.py":
-            print(f"SKIP {test.name} (밀리초 예산은 공유 러너에서 의미가 없음)")
+        if test.name in SKIP_SUITES:
+            print(f"SKIP {test.name}")
             continue
         print(f"---- {test.name}", flush=True)
         if run([sys.executable, str(test)], check=False, env=env,
@@ -194,7 +201,7 @@ Download `Flashwatch-kr.exe`, put it in its own folder and double-click it.
 If Windows shows "Windows protected your PC", choose *More info* → *Run anyway* (the file is unsigned).
 Internet is needed on the first launch, to download champion icons.
 """
-    NOTES.write_text(text, encoding="utf-8")
+    NOTES.write_text(text, encoding="utf-8", newline="\n")
 
 
 def publish(tag: str) -> None:
