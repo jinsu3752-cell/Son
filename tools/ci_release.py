@@ -40,9 +40,16 @@ def say(message: str) -> None:
 
 
 def run(args: list[str], *, cwd: Path = ROOT, check: bool = True,
-        env: dict | None = None) -> int:
+        env: dict | None = None, timeout: float | None = None) -> int:
     print("$ " + " ".join(args), flush=True)
-    result = subprocess.run(args, cwd=cwd, env=env)
+    try:
+        result = subprocess.run(args, cwd=cwd, env=env, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        # 멈춘 스위트 하나가 작업 전체를 6시간 한도까지 붙잡지 않게 한다.
+        print(f"시간 초과 ({timeout:.0f}초)", flush=True)
+        if check:
+            raise SystemExit(f"시간 초과: {' '.join(args)}")
+        return 124
     if check and result.returncode != 0:
         raise SystemExit(f"명령이 실패했습니다 ({result.returncode}): {' '.join(args)}")
     return result.returncode
@@ -84,7 +91,8 @@ def tests() -> None:
             print(f"SKIP {test.name} (밀리초 예산은 공유 러너에서 의미가 없음)")
             continue
         print(f"---- {test.name}", flush=True)
-        if run([sys.executable, str(test)], check=False, env=env) == 0:
+        if run([sys.executable, str(test)], check=False, env=env,
+               timeout=900) == 0:
             passed += 1
         else:
             failed.append(test.name)
