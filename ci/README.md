@@ -17,35 +17,24 @@ GitHub Actions는 **`.github/workflows/release.yml`만** 읽습니다. 그런데
 
 ## 한 번만: 워크플로 파일 만들기
 
-1. <https://github.com/jinsu3752-cell/flashwatch-kr/new/main> 을 엽니다.
-2. 파일 이름 칸에 `.github/workflows/release.yml` 을 입력합니다.
-3. 아래 내용을 그대로 붙여 넣고 **Commit changes**.
+1. 이 주소를 엽니다 — 파일 이름과 위치가 미리 채워집니다:
+   <https://github.com/jinsu3752-cell/Son/new/main?filename=.github%2Fworkflows%2Frelease.yml>
+2. 편집기의 내용을 **전부 지우고** 아래 여섯 줄을 붙여 넣습니다.
+3. **Commit changes**. "Commit directly to the `main` branch"가 보이면 그것을
+   고릅니다. 다른 브랜치로 커밋해도 빌드는 돌지만, main에 두는 편이 깔끔합니다.
 
 ```yaml
-name: Release
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
-permissions:
-  contents: write
+on: [push, workflow_dispatch]
+permissions: {contents: write}
 jobs:
-  build:
+  b:
     runs-on: windows-latest
-    env:
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - run: python tools/ci_release.py
+    steps: [{uses: actions/checkout@v4}, {uses: actions/setup-python@v5, with: {python-version: "3.11"}}, {run: "python tools/ci_release.py", env: {GH_TOKEN: "${{ github.token }}"}}]
 ```
 
-`ci/release.yml`이 위 내용과 같은 파일입니다(주석이 조금 더 붙어 있습니다).
-GitHub 웹 편집기에서는 이 파일을 열어 전체 복사해도 됩니다.
+`ci/release.yml`이 위 내용과 같은 파일입니다. 주의: 파일 내용은 이 YAML이어야
+합니다 — `ci/release.yml` 같은 **경로를 적으면 안 됩니다**(그렇게 하면 실행이
+"workflow file issue"로 곧바로 실패합니다).
 
 ## 그다음부터
 

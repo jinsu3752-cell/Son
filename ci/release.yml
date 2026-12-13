@@ -5,25 +5,12 @@
 # 편집기에서 .github/workflows/release.yml 을 한 번만 만들어 붙여 넣습니다
 # (자세한 설명은 ci/README.md).
 #
-# 빌드에 필요한 일은 모두 tools/ci_release.py 가 합니다. 이 파일은 그 스크립트를
-# Windows 러너에서 부르기만 합니다 — 붙여 넣을 양이 적을수록 틀릴 곳이 적습니다.
-name: Release
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
-permissions:
-  contents: write        # 태그와 릴리스 생성
+# 아래 여섯 줄이 전부입니다. 빌드에 필요한 일(의존성 설치, 테스트, 버전 계산,
+# build.py, 릴리스 공개)은 모두 tools/ci_release.py 가 합니다. 붙여 넣을 양이
+# 적을수록 틀릴 곳이 적습니다.
+on: [push, workflow_dispatch]
+permissions: {contents: write}
 jobs:
-  build:
+  b:
     runs-on: windows-latest
-    env:
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0        # 태그: 버전 계산에 필요
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - run: python tools/ci_release.py
+    steps: [{uses: actions/checkout@v4}, {uses: actions/setup-python@v5, with: {python-version: "3.11"}}, {run: "python tools/ci_release.py", env: {GH_TOKEN: "${{ github.token }}"}}]

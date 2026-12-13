@@ -108,6 +108,12 @@ def version() -> str:
     GITHUB_OUTPUT은 이 스크립트에 필요 없으므로 임시 파일로 받아 읽는다.
     """
     say("버전 계산")
+    # 태그는 원격에만 생깁니다(gh release create). 얕은 체크아웃이면 지역에
+    # 태그가 없어 매번 v0.1.0이 되므로, 먼저 받아 둡니다. 실패해도 계속합니다.
+    if not subprocess.run(["git", "fetch", "--tags", "--force", "--quiet", "origin"],
+                          cwd=ROOT, capture_output=True).returncode == 0:
+        subprocess.run(["git", "fetch", "--unshallow", "--tags", "--force"],
+                       cwd=ROOT, capture_output=True)
     with tempfile.NamedTemporaryFile("w+", suffix=".txt", delete=False) as handle:
         output_path = handle.name
     env = dict(os.environ, GITHUB_OUTPUT=output_path)
