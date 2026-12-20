@@ -1073,15 +1073,20 @@ class MessageParser:
         words = _korean_tokens(text)
         # The client's verb closes the sentence, and may arrive as its own word
         # or welded to the spell's particle. A bare "사용" is somebody's shorthand
-        # ("아리 점멸 사용"), not the client's sentence, so it is dropped here
-        # rather than treated as a verb: the line still starts only an uncertain
-        # timer, which is what a typed claim deserves.
+        # ("아리 점멸 사용"). Bare "<champion> <spell>" lines without any usage
+        # wording or stated seconds (e.g. a teammate checking a spell) must not
+        # start a timer.
+        has_filler_cast = False
         while words and (KOREAN_CAST_RE.search(words[-1])
                          or words[-1] in KOREAN_FILLER_TAIL):
+            if words[-1] in KOREAN_FILLER_TAIL:
+                has_filler_cast = True
             words.pop()
         if not words:
             return None
-        strict = had_author or not cast
+        if not cast and not has_filler_cast and seconds is None:
+            return self._parse_call(body, raw, game_time)
+        strict = had_author or not (cast or has_filler_cast)
 
         pair: tuple[ChampionInfo, tuple[str, str, str]] | None = None
         for take in range(1, min(MAX_SPELL_WORDS, len(words)) + 1):
@@ -1111,7 +1116,8 @@ class MessageParser:
                     pair = (champion, resolved)
 
         if pair is not None:
-            return self._korean_event(pair[0], pair[1], seconds, cast,
+            return self._korean_event(pair[0], pair[1], seconds,
+                                      cast or has_filler_cast,
                                       game_time, raw)
 
         # Last, exactly as in English: a teammate calling a timer
