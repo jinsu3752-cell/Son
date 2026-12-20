@@ -295,7 +295,10 @@ CALL_TIME_RE = re.compile(r"^(?:(\d{1,2})\s*[:.,;h]\s*(\d{2})|(\d{1,4}))$")
 MAX_CALL_WORDS = 7
 
 # Words that name an ultimate without naming the ability.
-CALL_ULT_WORDS = frozenset({"ult", "ulti", "ultime", "ultimate", "r"})
+CALL_ULT_WORDS = frozenset({
+    "ult", "ulti", "ultime", "ultimate", "r",
+    "궁", "궁극", "궁극기", "궁스킬",
+})
 
 # Longest cooldown in the game, plus room for a call typed a few seconds late.
 # A call pointing further ahead than this is not a cooldown, it is a number that
@@ -1267,8 +1270,10 @@ class MessageParser:
                 return "summoner", canonical, spell.name if spell else canonical
 
             ult = champion.ultimate
-            if ult is not None and ult.name and fold(ult.name) == folded:
-                return "ultimate", "ULT", ult.name
+            if ult is not None and (
+                    (ult.name and fold(ult.name) == folded)
+                    or folded in CALL_ULT_WORDS):
+                return "ultimate", "ULT", ult.name or "궁극기"
 
             if strict:
                 continue
