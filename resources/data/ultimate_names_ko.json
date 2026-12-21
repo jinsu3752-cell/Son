@@ -1,0 +1,698 @@
+{
+ "champions": {
+  "Aatrox": {
+   "name": "아트록스",
+   "ultimate": "세계의 종결자"
+  },
+  "Ahri": {
+   "name": "아리",
+   "ultimate": "혼령 질주"
+  },
+  "Akali": {
+   "name": "아칼리",
+   "ultimate": "무결처형"
+  },
+  "Akshan": {
+   "name": "아크샨",
+   "ultimate": "인과응보"
+  },
+  "Alistar": {
+   "name": "알리스타",
+   "ultimate": "꺾을 수 없는 의지"
+  },
+  "Ambessa": {
+   "name": "암베사",
+   "ultimate": "공개 처형"
+  },
+  "Amumu": {
+   "name": "아무무",
+   "ultimate": "슬픈 미라의 저주"
+  },
+  "Anivia": {
+   "name": "애니비아",
+   "ultimate": "얼음 폭풍"
+  },
+  "Annie": {
+   "name": "애니",
+   "ultimate": "소환: 티버"
+  },
+  "Aphelios": {
+   "name": "아펠리오스",
+   "ultimate": "월광포화"
+  },
+  "Ashe": {
+   "name": "애쉬",
+   "ultimate": "마법의 수정화살"
+  },
+  "AurelionSol": {
+   "name": "아우렐리온 솔",
+   "ultimate": "유성 / 천상 강림"
+  },
+  "Aurora": {
+   "name": "오로라",
+   "ultimate": "세계의 경계"
+  },
+  "Azir": {
+   "name": "아지르",
+   "ultimate": "황제의 진영"
+  },
+  "Bard": {
+   "name": "바드",
+   "ultimate": "운명의 소용돌이"
+  },
+  "Belveth": {
+   "name": "벨베스",
+   "ultimate": "끝없는 연회"
+  },
+  "Blitzcrank": {
+   "name": "블리츠크랭크",
+   "ultimate": "정전기장"
+  },
+  "Brand": {
+   "name": "브랜드",
+   "ultimate": "파멸의 불덩이"
+  },
+  "Braum": {
+   "name": "브라움",
+   "ultimate": "빙하 균열"
+  },
+  "Briar": {
+   "name": "브라이어",
+   "ultimate": "불가항력적 죽음"
+  },
+  "Caitlyn": {
+   "name": "케이틀린",
+   "ultimate": "비장의 한 발"
+  },
+  "Camille": {
+   "name": "카밀",
+   "ultimate": "마법공학 최후통첩"
+  },
+  "Cassiopeia": {
+   "name": "카시오페아",
+   "ultimate": "석화의 응시"
+  },
+  "Chogath": {
+   "name": "초가스",
+   "ultimate": "포식"
+  },
+  "Corki": {
+   "name": "코르키",
+   "ultimate": "미사일 폭격"
+  },
+  "Darius": {
+   "name": "다리우스",
+   "ultimate": "녹서스의 단두대"
+  },
+  "Diana": {
+   "name": "다이애나",
+   "ultimate": "달빛 낙하"
+  },
+  "DrMundo": {
+   "name": "문도 박사",
+   "ultimate": "최대 투여량"
+  },
+  "Draven": {
+   "name": "드레이븐",
+   "ultimate": "죽음의 소용돌이"
+  },
+  "Ekko": {
+   "name": "에코",
+   "ultimate": "시공간 붕괴"
+  },
+  "Elise": {
+   "name": "엘리스",
+   "ultimate": "거미 형태"
+  },
+  "Evelynn": {
+   "name": "이블린",
+   "ultimate": "최후의 포옹"
+  },
+  "Ezreal": {
+   "name": "이즈리얼",
+   "ultimate": "정조준 일격"
+  },
+  "Fiddlesticks": {
+   "name": "피들스틱",
+   "ultimate": "까마귀 폭풍"
+  },
+  "Fiora": {
+   "name": "피오라",
+   "ultimate": "대결투"
+  },
+  "Fizz": {
+   "name": "피즈",
+   "ultimate": "미끼 뿌리기"
+  },
+  "Galio": {
+   "name": "갈리오",
+   "ultimate": "영웅출현"
+  },
+  "Gangplank": {
+   "name": "갱플랭크",
+   "ultimate": "포탄 세례"
+  },
+  "Garen": {
+   "name": "가렌",
+   "ultimate": "데마시아의 정의"
+  },
+  "Gnar": {
+   "name": "나르",
+   "ultimate": "나르!"
+  },
+  "Gragas": {
+   "name": "그라가스",
+   "ultimate": "술통 폭발"
+  },
+  "Graves": {
+   "name": "그레이브즈",
+   "ultimate": "무고한 희생자"
+  },
+  "Gwen": {
+   "name": "그웬",
+   "ultimate": "바느질"
+  },
+  "Hecarim": {
+   "name": "헤카림",
+   "ultimate": "그림자의 맹습"
+  },
+  "Heimerdinger": {
+   "name": "하이머딩거",
+   "ultimate": "업그레이드!!!"
+  },
+  "Hwei": {
+   "name": "흐웨이",
+   "ultimate": "절망의 소용돌이"
+  },
+  "Illaoi": {
+   "name": "일라오이",
+   "ultimate": "믿음의 도약"
+  },
+  "Irelia": {
+   "name": "이렐리아",
+   "ultimate": "선봉진격검"
+  },
+  "Ivern": {
+   "name": "아이번",
+   "ultimate": "데이지!"
+  },
+  "Janna": {
+   "name": "잔나",
+   "ultimate": "계절풍"
+  },
+  "JarvanIV": {
+   "name": "자르반 4세",
+   "ultimate": "대격변"
+  },
+  "Jax": {
+   "name": "잭스",
+   "ultimate": "무기의 달인"
+  },
+  "Jayce": {
+   "name": "제이스",
+   "ultimate": "머큐리 캐논 / 머큐리 해머"
+  },
+  "Jhin": {
+   "name": "진",
+   "ultimate": "커튼 콜"
+  },
+  "Jinx": {
+   "name": "징크스",
+   "ultimate": "초강력 초토화 로켓!"
+  },
+  "KSante": {
+   "name": "크산테",
+   "ultimate": "총공세"
+  },
+  "Kaisa": {
+   "name": "카이사",
+   "ultimate": "사냥본능"
+  },
+  "Kalista": {
+   "name": "칼리스타",
+   "ultimate": "운명의 부름"
+  },
+  "Karma": {
+   "name": "카르마",
+   "ultimate": "만트라"
+  },
+  "Karthus": {
+   "name": "카서스",
+   "ultimate": "진혼곡"
+  },
+  "Kassadin": {
+   "name": "카사딘",
+   "ultimate": "균열 이동"
+  },
+  "Katarina": {
+   "name": "카타리나",
+   "ultimate": "죽음의 연꽃"
+  },
+  "Kayle": {
+   "name": "케일",
+   "ultimate": "신성한 심판"
+  },
+  "Kayn": {
+   "name": "케인",
+   "ultimate": "그림자의 지배"
+  },
+  "Kennen": {
+   "name": "케넨",
+   "ultimate": "날카로운 소용돌이"
+  },
+  "Khazix": {
+   "name": "카직스",
+   "ultimate": "공허의 습격"
+  },
+  "Kindred": {
+   "name": "킨드레드",
+   "ultimate": "양의 안식처"
+  },
+  "Kled": {
+   "name": "클레드",
+   "ultimate": "돌겨어어억!!!"
+  },
+  "KogMaw": {
+   "name": "코그모",
+   "ultimate": "살아있는 곡사포"
+  },
+  "Leblanc": {
+   "name": "르블랑",
+   "ultimate": "모방"
+  },
+  "LeeSin": {
+   "name": "리 신",
+   "ultimate": "용의 분노"
+  },
+  "Leona": {
+   "name": "레오나",
+   "ultimate": "흑점 폭발"
+  },
+  "Lillia": {
+   "name": "릴리아",
+   "ultimate": "감미로운 자장가"
+  },
+  "Lissandra": {
+   "name": "리산드라",
+   "ultimate": "얼음 무덤"
+  },
+  "Locke": {
+   "name": "로크",
+   "ultimate": "연옥"
+  },
+  "Lucian": {
+   "name": "루시안",
+   "ultimate": "빛의 심판"
+  },
+  "Lulu": {
+   "name": "룰루",
+   "ultimate": "급성장"
+  },
+  "Lux": {
+   "name": "럭스",
+   "ultimate": "최후의 섬광"
+  },
+  "Malphite": {
+   "name": "말파이트",
+   "ultimate": "멈출 수 없는 힘"
+  },
+  "Malzahar": {
+   "name": "말자하",
+   "ultimate": "황천의 손아귀"
+  },
+  "Maokai": {
+   "name": "마오카이",
+   "ultimate": "대자연의 마수"
+  },
+  "MasterYi": {
+   "name": "마스터 이",
+   "ultimate": "최후의 전사"
+  },
+  "Mel": {
+   "name": "멜",
+   "ultimate": "황금 일식"
+  },
+  "Milio": {
+   "name": "밀리오",
+   "ultimate": "생명의 온기"
+  },
+  "MissFortune": {
+   "name": "미스 포츈",
+   "ultimate": "쌍권총 난사"
+  },
+  "MonkeyKing": {
+   "name": "오공",
+   "ultimate": "회전격"
+  },
+  "Mordekaiser": {
+   "name": "모데카이저",
+   "ultimate": "죽음의 세계"
+  },
+  "Morgana": {
+   "name": "모르가나",
+   "ultimate": "영혼의 족쇄"
+  },
+  "Naafiri": {
+   "name": "나피리",
+   "ultimate": "사냥개의 추적"
+  },
+  "Nami": {
+   "name": "나미",
+   "ultimate": "해일"
+  },
+  "Nasus": {
+   "name": "나서스",
+   "ultimate": "사막의 분노"
+  },
+  "Nautilus": {
+   "name": "노틸러스",
+   "ultimate": "폭뢰"
+  },
+  "Neeko": {
+   "name": "니코",
+   "ultimate": "만개"
+  },
+  "Nidalee": {
+   "name": "니달리",
+   "ultimate": "쿠거의 상"
+  },
+  "Nilah": {
+   "name": "닐라",
+   "ultimate": "환희"
+  },
+  "Nocturne": {
+   "name": "녹턴",
+   "ultimate": "피해망상"
+  },
+  "Nunu": {
+   "name": "누누와 윌럼프",
+   "ultimate": "절대 영도"
+  },
+  "Olaf": {
+   "name": "올라프",
+   "ultimate": "라그나로크"
+  },
+  "Orianna": {
+   "name": "오리아나",
+   "ultimate": "명령: 충격파"
+  },
+  "Ornn": {
+   "name": "오른",
+   "ultimate": "대장장이 신의 부름"
+  },
+  "Pantheon": {
+   "name": "판테온",
+   "ultimate": "거대 유성"
+  },
+  "Poppy": {
+   "name": "뽀삐",
+   "ultimate": "수호자의 심판"
+  },
+  "Pyke": {
+   "name": "파이크",
+   "ultimate": "깊은 바다의 처형"
+  },
+  "Qiyana": {
+   "name": "키아나",
+   "ultimate": "여왕의 진가"
+  },
+  "Quinn": {
+   "name": "퀸",
+   "ultimate": "후방 지원"
+  },
+  "Rakan": {
+   "name": "라칸",
+   "ultimate": "매혹의 질주"
+  },
+  "Rammus": {
+   "name": "람머스",
+   "ultimate": "지진 폭격"
+  },
+  "RekSai": {
+   "name": "렉사이",
+   "ultimate": "공허의 돌진"
+  },
+  "Rell": {
+   "name": "렐",
+   "ultimate": "자기 폭풍"
+  },
+  "Renata": {
+   "name": "레나타 글라스크",
+   "ultimate": "적대적 인수"
+  },
+  "Renekton": {
+   "name": "레넥톤",
+   "ultimate": "강신"
+  },
+  "Rengar": {
+   "name": "렝가",
+   "ultimate": "사냥의 전율"
+  },
+  "Riven": {
+   "name": "리븐",
+   "ultimate": "추방자의 검"
+  },
+  "Rumble": {
+   "name": "럼블",
+   "ultimate": "이퀄라이저 미사일"
+  },
+  "Ryze": {
+   "name": "라이즈",
+   "ultimate": "공간 왜곡"
+  },
+  "Samira": {
+   "name": "사미라",
+   "ultimate": "지옥불 난사"
+  },
+  "Sejuani": {
+   "name": "세주아니",
+   "ultimate": "빙하 감옥"
+  },
+  "Senna": {
+   "name": "세나",
+   "ultimate": "여명의 그림자"
+  },
+  "Seraphine": {
+   "name": "세라핀",
+   "ultimate": "앙코르"
+  },
+  "Sett": {
+   "name": "세트",
+   "ultimate": "대미 장식"
+  },
+  "Shaco": {
+   "name": "샤코",
+   "ultimate": "환각"
+  },
+  "Shen": {
+   "name": "쉔",
+   "ultimate": "단결된 의지"
+  },
+  "Shyvana": {
+   "name": "쉬바나",
+   "ultimate": "용의 강림"
+  },
+  "Singed": {
+   "name": "신지드",
+   "ultimate": "광기의 물약"
+  },
+  "Sion": {
+   "name": "사이온",
+   "ultimate": "멈출 수 없는 맹공"
+  },
+  "Sivir": {
+   "name": "시비르",
+   "ultimate": "사냥 개시"
+  },
+  "Skarner": {
+   "name": "스카너",
+   "ultimate": "꿰뚫기"
+  },
+  "Smolder": {
+   "name": "스몰더",
+   "ultimate": "엄마아아아!"
+  },
+  "Sona": {
+   "name": "소나",
+   "ultimate": "크레센도"
+  },
+  "Soraka": {
+   "name": "소라카",
+   "ultimate": "기원"
+  },
+  "Swain": {
+   "name": "스웨인",
+   "ultimate": "악의 승천"
+  },
+  "Sylas": {
+   "name": "사일러스",
+   "ultimate": "강탈"
+  },
+  "Syndra": {
+   "name": "신드라",
+   "ultimate": "풀려난 힘"
+  },
+  "TahmKench": {
+   "name": "탐 켄치",
+   "ultimate": "집어삼키기"
+  },
+  "Taliyah": {
+   "name": "탈리야",
+   "ultimate": "바위술사의 벽"
+  },
+  "Talon": {
+   "name": "탈론",
+   "ultimate": "그림자 공격"
+  },
+  "Taric": {
+   "name": "타릭",
+   "ultimate": "우주의 광휘"
+  },
+  "Teemo": {
+   "name": "티모",
+   "ultimate": "유독성 함정"
+  },
+  "Thresh": {
+   "name": "쓰레쉬",
+   "ultimate": "영혼 감옥"
+  },
+  "Tristana": {
+   "name": "트리스타나",
+   "ultimate": "대구경 탄환"
+  },
+  "Trundle": {
+   "name": "트런들",
+   "ultimate": "진압"
+  },
+  "Tryndamere": {
+   "name": "트린다미어",
+   "ultimate": "불사의 분노"
+  },
+  "TwistedFate": {
+   "name": "트위스티드 페이트",
+   "ultimate": "운명"
+  },
+  "Twitch": {
+   "name": "트위치",
+   "ultimate": "무차별 난사"
+  },
+  "Udyr": {
+   "name": "우디르",
+   "ultimate": "날개 돋친 폭풍"
+  },
+  "Urgot": {
+   "name": "우르곳",
+   "ultimate": "불사의 공포"
+  },
+  "Varus": {
+   "name": "바루스",
+   "ultimate": "부패의 사슬"
+  },
+  "Vayne": {
+   "name": "베인",
+   "ultimate": "결전의 시간"
+  },
+  "Veigar": {
+   "name": "베이가",
+   "ultimate": "태초의 폭발"
+  },
+  "Velkoz": {
+   "name": "벨코즈",
+   "ultimate": "생물 분해 광선"
+  },
+  "Vex": {
+   "name": "벡스",
+   "ultimate": "그림자 파동"
+  },
+  "Vi": {
+   "name": "바이",
+   "ultimate": "정지 명령"
+  },
+  "Viego": {
+   "name": "비에고",
+   "ultimate": "심장 파괴자"
+  },
+  "Viktor": {
+   "name": "빅토르",
+   "ultimate": "아케인 폭풍"
+  },
+  "Vladimir": {
+   "name": "블라디미르",
+   "ultimate": "혈사병"
+  },
+  "Volibear": {
+   "name": "볼리베어",
+   "ultimate": "폭풍을 부르는 자"
+  },
+  "Warwick": {
+   "name": "워윅",
+   "ultimate": "무한의 구속"
+  },
+  "Xayah": {
+   "name": "자야",
+   "ultimate": "저항의 비상"
+  },
+  "Xerath": {
+   "name": "제라스",
+   "ultimate": "비전 의식"
+  },
+  "XinZhao": {
+   "name": "신 짜오",
+   "ultimate": "현월수호"
+  },
+  "Yasuo": {
+   "name": "야스오",
+   "ultimate": "최후의 숨결"
+  },
+  "Yone": {
+   "name": "요네",
+   "ultimate": "운명봉인"
+  },
+  "Yorick": {
+   "name": "요릭",
+   "ultimate": "군도의 장송곡"
+  },
+  "Yunara": {
+   "name": "유나라",
+   "ultimate": "자기 초월"
+  },
+  "Yuumi": {
+   "name": "유미",
+   "ultimate": "대단원"
+  },
+  "Zaahen": {
+   "name": "자헨",
+   "ultimate": "단호한 판결"
+  },
+  "Zac": {
+   "name": "자크",
+   "ultimate": "바운스!"
+  },
+  "Zed": {
+   "name": "제드",
+   "ultimate": "죽음의 표식"
+  },
+  "Zeri": {
+   "name": "제리",
+   "ultimate": "번개 방출"
+  },
+  "Ziggs": {
+   "name": "직스",
+   "ultimate": "지옥 화염 폭탄"
+  },
+  "Zilean": {
+   "name": "질리언",
+   "ultimate": "시간 역행"
+  },
+  "Zoe": {
+   "name": "조이",
+   "ultimate": "차원 넘기"
+  },
+  "Zyra": {
+   "name": "자이라",
+   "ultimate": "올가미 덩굴"
+  }
+ },
+ "source": "Riot Data Dragon ko_KR championFull.json",
+ "version": "16.24.1"
+}

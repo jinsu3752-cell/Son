@@ -770,6 +770,14 @@ class MessageParser:
             ult = champion.ultimate
             if ult and ult.name:
                 self._ult_index[fold(ult.name)] = champion.champion_id
+            # The official Korean name too, whatever locale was downloaded: a
+            # Korean client prints that wording, and the Korean edition should
+            # read every champion's ultimate by its Korean name.
+            korean_ult = self.assets.korean_ultimate_name(champion.champion_id)
+            if korean_ult:
+                folded_ko = fold(korean_ult)
+                if folded_ko not in self._ult_index:
+                    self._ult_index[folded_ko] = champion.champion_id
 
         for spell in self.assets.spells.values():
             # Every client language's name counts as the game's own wording:
@@ -851,6 +859,14 @@ class MessageParser:
             event = self._parse_korean(body, text, game_time, had_author)
             if event is not None:
                 return event
+            # Some official ability names contain a colon -- Annie's
+            # "소환: 티버", Orianna's "명령: 충격파" -- which the author-prefix
+            # pattern mistakes for "name: message" and cuts the line in two.
+            # When the stripped body does not parse, try the whole line again.
+            if had_author and body != stripped and HANGUL_RE.search(stripped):
+                event = self._parse_korean(stripped, text, game_time, False)
+                if event is not None:
+                    return event
             if self._mentions_champion(body):
                 self._record_near_miss(text)
             return None
@@ -1092,18 +1108,29 @@ class MessageParser:
         strict = had_author or not (cast or has_filler_cast)
 
         pair: tuple[ChampionInfo, tuple[str, str, str]] | None = None
-        for take in range(1, min(MAX_SPELL_WORDS, len(words)) + 1):
-            rest = words[:-take]
-            if not rest:
-                break
-            champion = self._korean_champion(" ".join(rest))
-            if champion is None:
-                continue
-            resolved = self._korean_spell(" ".join(words[-take:]), champion,
-                                         strict=strict)
-            if resolved is not None:
-                pair = (champion, resolved)
-                break
+
+        def first_split(*, allow_fuzzy: bool):
+            for take in range(1, min(MAX_SPELL_WORDS, len(words)) + 1):
+                rest = words[:-take]
+                if not rest:
+                    break
+                champion = self._korean_champion(" ".join(rest))
+                if champion is None:
+                    continue
+                resolved = self._korean_spell(" ".join(words[-take:]),
+                                              champion, strict=strict,
+                                              allow_fuzzy=allow_fuzzy)
+                if resolved is not None:
+                    return champion, resolved
+            return None
+
+        # An exact official name always wins over a fuzzy reading of a shorter
+        # tail. One pass that fuzzy-matched everything let a champion name
+        # swallow the first word of its ultimate: "쉬바나 용의 강림" split as
+        # "쉬바나 용" + "강림", and "강림" sat one syllable from Smite's "강타".
+        pair = first_split(allow_fuzzy=False)
+        if pair is None and not strict:
+            pair = first_split(allow_fuzzy=True)
 
         if pair is None:
             # The client puts the pinging player's name in front of the sentence,
@@ -1114,13 +1141,24 @@ class MessageParser:
             # the prefix is exactly what was stripped.
             champion = self._korean_bracket_champion(raw)
             if champion is not None:
-                resolved = self._korean_spell(words[-1], champion, strict=strict)
-                if resolved is not None:
-                    pair = (champion, resolved)
+                for allow_fuzzy in (False, True):
+                    if allow_fuzzy and strict:
+                        break
+                    for take in range(1, min(MAX_SPELL_WORDS, len(words)) + 1):
+                        resolved = self._korean_spell(
+                            " ".join(words[-take:]), champion, strict=strict,
+                            allow_fuzzy=allow_fuzzy)
+                        if resolved is not None:
+                            pair = (champion, resolved)
+                            break
+                    if pair is not None:
+                        break
 
         if pair is not None:
-            return self._korean_event(pair[0], pair[1], seconds,
-                                      cast or has_filler_cast,
+            # A bare "사용" ("아리 점멸 사용") is a player's shorthand, not the
+            # client's sentence, so it starts an uncertain timer. `has_filler_cast`
+            # only lets it past the guard above; it does not make the line proof.
+            return self._korean_event(pair[0], pair[1], seconds, cast,
                                       game_time, raw)
 
         # Last, exactly as in English: a teammate calling a timer
@@ -1245,15 +1283,42 @@ class MessageParser:
                 return champion
         return None
 
+    def _korean_ultimate_names(self, champion: ChampionInfo) -> dict[str, str]:
+        """Folded ultimate names for this champion, mapped to what to display.
+
+        Both the localised name of the downloaded locale and the shipped Korean
+        official name count: a Korean client's line names the ability the Korean
+        way even if the program's language (and so its downloaded data) was left
+        on another locale, and the Korean spelling is what is shown back.
+        """
+        names: dict[str, str] = {}
+        ult = champion.ultimate
+        if ult is not None and ult.name:
+            names[fold(ult.name)] = ult.name
+        korean = self.assets.korean_ultimate_name(champion.champion_id)
+        if korean:
+            names[fold(korean)] = korean
+        names.pop("", None)
+        return names
+
     def _korean_spell(self, text: str, champion: ChampionInfo, *,
-                      strict: bool) -> tuple[str, str, str] | None:
+                      strict: bool, allow_fuzzy: bool = True
+                      ) -> tuple[str, str, str] | None:
         """The spell half of a Korean line, as ``(kind, key, display name)``.
 
         ``strict`` is what separates the client's sentence from a player's: an
         exact or near-exact localised name, never a loose guess against the
         roster. A player typing "아리 플" is a call, and calls go through
         :meth:`_parse_call`, where the shape is checked instead of the wording.
+        ``allow_fuzzy`` is switched off for the first pass over the split points
+        so that an exact official ultimate name is preferred over a fuzzy
+        reading of a shorter tail.
         """
+        ult_names = self._korean_ultimate_names(champion)
+        ult_display = (self.assets.korean_ultimate_name(champion.champion_id)
+                       or (champion.ultimate.name
+                           if champion.ultimate is not None else "")
+                       or "궁극기")
         for candidate in self._korean_variants(text):
             folded = fold(candidate)
             if not folded:
@@ -1269,13 +1334,12 @@ class MessageParser:
                 spell = self.assets.spells.get(canonical)
                 return "summoner", canonical, spell.name if spell else canonical
 
-            ult = champion.ultimate
-            if ult is not None and (
-                    (ult.name and fold(ult.name) == folded)
-                    or folded in CALL_ULT_WORDS):
-                return "ultimate", "ULT", ult.name or "궁극기"
+            if folded in ult_names:
+                return "ultimate", "ULT", ult_names[folded]
+            if ult_names and folded in CALL_ULT_WORDS:
+                return "ultimate", "ULT", ult_display
 
-            if strict:
+            if strict or not allow_fuzzy:
                 continue
             canonical = _best_match(folded, self._summoner_index,
                                     MIN_SPELL_RATIO, allow_ratio=False)
@@ -1287,10 +1351,11 @@ class MessageParser:
                     continue
                 spell = self.assets.spells.get(canonical)
                 return "summoner", canonical, spell.name if spell else canonical
-            if ult is not None and ult.name:
+            if ult_names:
                 budget = _edit_budget(len(folded))
-                if _edit_distance(folded, fold(ult.name), budget) <= budget:
-                    return "ultimate", "ULT", ult.name
+                for name_folded, display in ult_names.items():
+                    if _edit_distance(folded, name_folded, budget) <= budget:
+                        return "ultimate", "ULT", display
         return None
 
     # ------------------------------------------------------------------
@@ -1313,25 +1378,46 @@ class MessageParser:
         line is read.
         """
         words = [word for word in re.split(r"[\s,;]+", body.strip()) if word]
-        if not 3 <= len(words) <= MAX_CALL_WORDS:
+        # Two words are enough for an ultimate named on its own ("혼령질주 1200");
+        # anything shorter has no spell and a time.
+        if not 2 <= len(words) <= MAX_CALL_WORDS:
             return None
 
         ready, consumed = self._called_time(words)
         if ready is None:
             return None
         words = words[:-consumed]
+        if not words:
+            return None
+
+        # An ultimate named on its own ("혼령질주 1200") already says whose it is:
+        # the official Korean name belongs to exactly one champion.
+        whole = fold(" ".join(words))
+        owner = self._ult_index.get(whole) if whole else None
+        if owner is not None:
+            return self._build_call(("champion", owner),
+                                    ("ultimate", "ULT", ""),
+                                    ready, raw, game_time)
         if len(words) < 2:
             return None
 
         # Every contiguous window as the spell, everything else as the target.
         # Two words each at most in practice, so the search is a dozen tries.
-        for size in (1, 2, 3):
+        for size in range(1, min(MAX_SPELL_WORDS, len(words)) + 1):
             for start in range(0, len(words) - size + 1):
-                spell = self._called_spell(" ".join(words[start:start + size]))
+                spell_text = " ".join(words[start:start + size])
+                spell = self._called_spell(spell_text)
                 if spell is None:
                     continue
-                rest = words[:start] + words[start + size:]
-                target = self._called_target(rest)
+                owner = (self._ult_index.get(fold(spell_text))
+                         if spell[0] == "ultimate" else None)
+                if owner is not None:
+                    # "미드 혼령질주 1200": the ability names its owner more
+                    # precisely than the lane does.
+                    target = ("champion", owner)
+                else:
+                    rest = words[:start] + words[start + size:]
+                    target = self._called_target(rest)
                 if target is None:
                     continue
                 return self._build_call(target, spell, ready, raw, game_time)
@@ -1391,6 +1477,14 @@ class MessageParser:
             # The champion's own ultimate; its name is filled in downstream, once
             # a lane has been resolved to a champion.
             return "ultimate", "ULT", ""
+        owner = self._ult_index.get(folded)
+        if owner is not None:
+            # An official ultimate name ("혼령질주") is unambiguous on its own.
+            champion = self.assets.champions.get(owner)
+            ult = champion.ultimate if champion else None
+            name = (self.assets.korean_ultimate_name(owner)
+                    or (ult.name if ult else ""))
+            return "ultimate", "ULT", name
 
         canonical = self._summoner_index.get(folded) or normalise_spell(folded)
         if canonical is None:

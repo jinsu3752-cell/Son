@@ -197,6 +197,11 @@ def write_spec(one_file: bool, icon: Path | None,
         # one off the file itself, before the program runs.
         + [(str(path), "resources/brand")
            for path in sorted((ROOT / "resources" / "brand").glob("*.png"))]
+        # Every champion's official Korean name and ultimate (ko_KR Data Dragon),
+        # used as a fallback when the live entry for a champion comes back in
+        # another language or empty, and by the Korean chat parser.
+        + [(str(path), "resources/data")
+           for path in sorted((ROOT / "resources" / "data").glob("*.json"))]
         # The frame the Test button reads, and the manifest of what is in it.
         # 2.3 MB, and it is what makes the test a test: without it the button can
         # only report that its own sample is missing.

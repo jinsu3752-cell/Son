@@ -108,14 +108,15 @@ CASES = [
     ("마스터 이님이 점멸을 사용했습니다.", "MasterYi", "Flash", True),
     # ultimates are named, as in the other languages
     ("(12:04) 아리 혼령 질주를 사용했습니다.", "Ahri", "ULT", True),
+    ("아리 혼령질주 사용", "Ahri", "ULT", False),   # no space, player shorthand
+    # official ultimate names that carry a colon or collide with a summoner
+    # spell's neighbourhood
+    ("애니님이 소환: 티버를 사용했습니다.", "Annie", "ULT", True),
+    ("오리아나님이 명령: 충격파를 사용했습니다.", "Orianna", "ULT", True),
+    ("쉬바나 용의 강림 사용", "Shyvana", "ULT", False),
     # a subject particle instead of the honorific
     ("엘리스가 점멸을 사용했습니다", "Elise", "Flash", True),
-    # the bare form is what the client prints when a spell is pinged without
-    # being announced as used, and also what a player types: an uncertain timer
-    ("(12:04) 아리 점멸", "Ahri", "Flash", False),
-    ("다리우스 점멸", "Darius", "Flash", False),
-    ("(12:04) 엘리스 점멸", "Elise", "Flash", False),
-    ("적 엘리스 점멸", "Elise", "Flash", False),
+    # a player's shorthand: starts a timer, but an uncertain one
     ("엘리스 점멸 사용", "Elise", "Flash", False),
 ]
 
@@ -148,6 +149,14 @@ for line in [
     "다리우스님이 점멸을쓰지않았습니다",   # not the client's wording
     "ㅋㅋㅋ 점멸 아직 있음",               # ordinary chat about a spell
     "다리우스님이 점멸을 사용했습니다. 화이팅",  # a sentence, not the ping
+    # a bare champion + spell with no usage wording and no stated seconds is a
+    # check, not a cast: it must not start a timer
+    "(12:04) 아리 점멸",
+    "다리우스 점멸",
+    "(12:04) 엘리스 점멸",
+    "적 엘리스 점멸",
+    "아리 궁",
+    "아리 R",
 ]:
     check(f"no timer from {line!r}", parser.parse_line(line) is None)
 
@@ -164,6 +173,10 @@ CALLS = [
     ("미드 순간이동 1030", "role", "MID"),
     ("탑 플 950", "role", "TOP"),
     ("아리 점멸 950", "champion", "Ahri"),
+    ("아리 궁 1200", "champion", "Ahri"),
+    ("아리 혼령질주 1200", "champion", "Ahri"),
+    ("혼령질주 1200", "champion", "Ahri"),
+    ("미드 혼령질주 1200", "champion", "Ahri"),
 ]
 for line, kind, value in CALLS:
     event = parser.parse_line(line)

@@ -32,8 +32,10 @@ import asyncio
 import json
 import logging
 import re
+import sys
 import unicodedata
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
@@ -67,6 +69,55 @@ _SUMMONER_HASTE_RE = re.compile(
 
 # Every cache file name carries the patch it belongs to, right after the kind.
 _CACHE_FILE_RE = re.compile(r"^(?:championFull|summoner|item)-(?P<version>[^-]+)-")
+
+# Shipped table of every champion's official Korean name and ultimate, taken from
+# Data Dragon's ko_KR championFull.json. The live download is the source, but a
+# Korean edition that shows an English ability name (or nothing) because one
+# entry came back empty is worse than a table that is one patch behind: this is
+# what fills such a gap, and what the Korean chat parser can always match.
+KOREAN_NAMES_FILE = "ultimate_names_ko.json"
+
+
+def resources_dir(kind: str) -> Path:
+    """A shipped resource folder, running from source or from the .exe."""
+    if getattr(sys, "frozen", False):
+        base = Path(getattr(sys, "_MEIPASS", Path(sys.executable).resolve().parent))
+        return base / "resources" / kind
+    return Path(__file__).resolve().parent.parent / "resources" / kind
+
+
+def has_hangul(text: str) -> bool:
+    return any("\uac00" <= char <= "\ud7a3" for char in text or "")
+
+
+@lru_cache(maxsize=1)
+def load_korean_champion_names() -> dict[str, dict[str, str]]:
+    """``{champion_id: {"name": ..., "ultimate": ...}}`` from the shipped table.
+
+    Never raises: a missing or broken table only means the Korean fallback is
+    not available, which is the state before it existed.
+    """
+    path = resources_dir("data") / KOREAN_NAMES_FILE
+    try:
+        raw = json.loads(path.read_text("utf-8"))
+    except (OSError, ValueError) as exc:
+        log.warning("Korean champion name table unavailable (%s)", exc)
+        return {}
+    champions = raw.get("champions") if isinstance(raw, dict) else None
+    if not isinstance(champions, dict):
+        return {}
+    out: dict[str, dict[str, str]] = {}
+    for champion_id, entry in champions.items():
+        if not isinstance(entry, dict):
+            continue
+        ultimate = str(entry.get("ultimate") or "")
+        if not ultimate:
+            continue
+        out[str(champion_id)] = {
+            "name": str(entry.get("name") or champion_id),
+            "ultimate": ultimate,
+        }
+    return out
 
 
 def strip_accents(text: str) -> str:
@@ -158,6 +209,11 @@ class RiotAssets:
         self.locale = locale
         self.version: str | None = None
         self.champions: dict[str, ChampionInfo] = {}     # champion_id -> info
+        # The shipped Korean table, by champion id. Used as a fallback when
+        # Data Dragon's ko_KR entry arrives without a Korean name, and as the
+        # official Korean wording the Korean chat parser can always match.
+        self.korean_champions: dict[str, dict[str, str]] = dict(
+            load_korean_champion_names())
         self.spells: dict[str, SpellInfo] = {}           # canonical -> info
         # canonical -> the spell's name in every client language we read.
         self.spell_names: dict[str, set[str]] = {}
@@ -403,10 +459,21 @@ class RiotAssets:
             if not isinstance(entry, dict):
                 continue
             ultimate = self._parse_ultimate(entry)
+            name = str(entry.get("name") or champion_id)
+            korean = self.korean_champions.get(champion_id)
+            if self.locale == "ko_KR" and korean:
+                # Every champion's name and ultimate must read as Korean in the
+                # Korean edition. Data Dragon's ko_KR file is authoritative;
+                # the shipped table only stands in where that entry is empty or
+                # came back in another language.
+                if not has_hangul(name):
+                    name = korean.get("name") or name
+                if ultimate is not None and not has_hangul(ultimate.name):
+                    ultimate.name = korean.get("ultimate") or ultimate.name
             info = ChampionInfo(
                 champion_id=champion_id,
                 key=str(entry.get("key", "")),
-                name=str(entry.get("name") or champion_id),
+                name=name,
                 ultimate=ultimate,
             )
             info.aliases = self._champion_aliases(info)
@@ -547,6 +614,11 @@ class RiotAssets:
 
     def champion_names(self) -> Iterable[str]:
         return (champion.name for champion in self.champions.values())
+
+    def korean_ultimate_name(self, champion_id: str) -> str:
+        """This champion's official Korean ultimate name, from the shipped table."""
+        entry = self.korean_champions.get(champion_id)
+        return str(entry.get("ultimate") or "") if entry else ""
 
     def icon_for_champion(self, champion_id: str) -> Path | None:
         """Where this champion's square icon is, if it has been downloaded.
